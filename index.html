@@ -738,7 +738,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795895600;
+const BUILD=1795896286;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -959,7 +959,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={dad:{v:4,coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1719,6 +1719,11 @@ async function shareSync(force){
     if(!force&&Date.now()-shAt<60000)return;
     const j=await api({op:'share'}),nd={};(j.docs||[]).forEach(d=>{if(CHN[d.id]&&d.id!==chMe())try{const o=JSON.parse(d.json);if(o&&o.ws&&o.order&&o.order.length)nd[d.id]=o}catch(e){}});
     const ch=JSON.stringify(nd)!==JSON.stringify(shDocs);shDocs=nd;shAt=Date.now();try{localStorage.setItem('sage-share',JSON.stringify(nd))}catch(e){}
+    /* Dad's list gets Max's workouts put straight in, once each, at the top */
+    const tk=(PROFILES[chMe()]||{}).take;
+    if(tk&&shDocs[tk]){const m=S.main,got=m.shGot=m.shGot||[],ids=shDocs[tk].order.filter(id=>!got.includes(tk+':'+id)),nw=[];
+      ids.forEach(id=>{got.push(tk+':'+id);if(shareAdd(tk,id))nw.push(shId(tk,id))});
+      if(ids.length){if(nw.length)m.order=[...nw,...m.order.filter(x=>!nw.includes(x))];migrate();saveMain();if(!ui.screen&&!$('#sheet').classList.contains('on'))render();if(nw.length)toast(nw.length+' workouts from '+CHN[tk]+' added')}}
     if(ch&&ui.tab==='workouts'&&!ui.screen&&!$('#sheet').classList.contains('on'))render();
   }catch(e){}
 }
