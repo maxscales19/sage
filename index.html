@@ -737,7 +737,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795818217;
+const BUILD=1795895126;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -958,7 +958,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={dad:{v:4,coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g']}};
+const PROFILES={dad:{v:4,coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1015,6 +1015,14 @@ bryan1f:()=>({patch:m=>{const x=m.xn=m.xn||{},at=(id,t)=>{const o=x[id];if(o&&o.
   ['u1','u2'].forEach(id=>{const w=m.workouts[id];if(w)w.vars.forEach(v=>v.items.forEach(it=>{if(it.ex==='bx-yta'&&it.reps===10)it.reps=5}))})}}),
 bryan1g:()=>({patch:m=>{const x=m.xn||{},clip=(id,t,e)=>{const o=x[id];if(!o||!o.vid||/[?&]e=\d+/.test(o.vid))return;o.vid=o.vid.replace(/[?&]t=\d+/,'');o.vid+=(o.vid.includes('?')?'&':'?')+'t='+t+'&e='+e};
   clip('bx-hang',158,208);clip('bx-hang-s',158,208);clip('bx-yta',108,146);clip('bx-ksr',757,788)}}),
+/* one long-rest lift a day: dips move to Upper 1, dumbbell press to Upper 2; a heavy supported row and two core swaps */
+bryan1h:()=>({patch:m=>{const a=m.workouts.u1,b=m.workouts.u2;if(!a||!b)return;const A=a.vars[0].items,B=b.vars[0].items,at=(L,id)=>L.findIndex(x=>x.ex===id);
+  const ip=at(A,'bx-dbp'),id=at(B,'mx-dip');if(ip>=0&&id>=0&&at(A,'mx-dip')<0&&at(B,'bx-dbp')<0){const t=A[ip];A[ip]=B[id];B[id]=t}
+  if(!m.exercises['bx-bors'])m.exercises['bx-bors']={n:'Bent Over Row With Support',t:'w',g:'Back',q:'Custom',p:'bentrow',s:[]};
+  const ir=at(B,'bx-ssr');if(ir>=0&&at(B,'bx-bors')<0)B[ir]={ex:'bx-bors',sets:4,reps:8,rest:120,link:false};
+  const ic=at(B,'bx-ccl');if(ic>=0&&m.exercises['mx-hlr']&&at(B,'mx-hlr')<0)B[ic]={ex:'mx-hlr',sets:3,reps:12,rest:60,link:false};
+  const ik=at(A,'bx-ksr');if(ik>=0&&m.exercises['mx-pal']&&at(A,'mx-pal')<0)A[ik]={ex:'mx-pal',sets:3,reps:10,rest:60,link:false};
+  if(a.sub==='Volume pull ups, dumbbell press')a.sub='Volume pull ups, heavy dips';if(b.sub==='Heavy pull ups, dips')b.sub='Heavy pull ups, heavy row'}}),
 bryan1c:()=>({patch:m=>{['a','b'].forEach(id=>{const w=m.workouts[id];if(w&&/\(old\)$/.test(w.name))w.old=true})}}),
 bryan1:()=>{
   const E=(n,t,g,p)=>({n,t,g,q:'Custom',p,s:[]}),it=(ex,sets,reps,rest,link)=>({ex,sets,reps,rest,link:!!link});
@@ -1061,6 +1069,7 @@ const HOW={
 'bx-yta':['b','Chest down on the ground, hands just below the shoulders, toes in and heels out. Relax and get loose. Reach forward into a Y, out to the sides for a T, then down and back for an A. Y, T, A is one rep. He does 5 reps, for two rounds.'],
 'bx-hang-s':['b','Hang relaxed and fully reached. Let the arm turn inwards and the elbow rotate back. Do not pull the shoulder blades down. Feet off the ground is the real hang; he tucks his legs up when the bar is low. Feet on the floor, leaning away with one leg stepped back, is his easier stretch version.'],
 'bx-dbp':['b','Lie on the bench with your feet up on it: toes together, heels out, knees out. Dumbbells deep to the shoulders with elbows tucked, then rotate the elbows up and out as you press. Lower slowly. Sets and reps are Claude’s suggestion.'],
+'bx-bors':['b','One hand on a bench or box, split stance, hinged to about 45 degrees. Start from a full shoulder hang, then row. Let the dumbbell turn as it comes up, elbow tucks in at the top and turns out on the way down. In his demo the rowing arm is the same side as the front foot. Go heavy: 6 to 8 reps, add weight when you get all 8.'],
 'bx-ssr':['b','Head over the front foot, light on the back foot. Row with the arm opposite the front leg. Reach the shoulder fully at the bottom, let the dumbbell turn as it comes up, elbow tight at the top. He says you can go nice and heavy.'],
 'bx-hang':['b','Relaxed, fully reached, arm turning inwards. His target is 30 seconds on one arm, feet off the ground (tuck your legs if the bar is low). Until you can, use two arms, or keep your feet on the floor and lean away.'],
 'bx-ksr':['b','Kneeling, or standing if your knees complain. Lean to the left and reach the right arm over, then the other way, and flow. Let the spine move. He does 30, which is 15 each side.'],
@@ -1347,7 +1356,7 @@ function lastLine(exId,type,short){
 }
 const sessDone=(ds,w)=>S.sessions.some(s=>s.date===ds&&s.workoutId===w);
 const pbCount=()=>S.sessions.reduce((n,s)=>n+(s.entries||[]).reduce((m,e)=>m+e.sets.filter(x=>x.pb).length,0),0);
-const SIDE=new Set(['bx-ssr','mx-hksp','bx-hang','bx-kpd','bx-rot','bx-ppu','bx-ccl','bx-ssh','bx-sss','bx-bh','bx-tsu','bx-xss','bx-ssd','bx-kw']);
+const SIDE=new Set(['bx-ssr','bx-bors','mx-pal','mx-hksp','bx-hang','bx-kpd','bx-rot','bx-ppu','bx-ccl','bx-ssh','bx-sss','bx-bh','bx-tsu','bx-xss','bx-ssd','bx-kw']);
 const unitOf=(id,t)=>(t==='t'?'seconds':'reps')+(SIDE.has(id)?' each side':'');
 const itemMeta=it=>{const x=X(it.ex)||{t:'w'};return it.sets+' sets × '+it.reps+' '+unitOf(it.ex,x.t)+' · rest '+restLabel(it.rest)};
 
