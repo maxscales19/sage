@@ -718,6 +718,7 @@ input,select,textarea{font-size:16px}
 .chavs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:44vh;overflow-y:auto;padding:4px}.chavs button{aspect-ratio:1;border-radius:12px;background:var(--surface2);font-size:24px;padding:0;line-height:1}.chavs button.on{box-shadow:0 0 0 3px var(--accent)}.chavs button:disabled{opacity:.2}
 #nav.many button{font-size:10.5px}#nav .nvh button{min-width:0;overflow:hidden}
 .shw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.gk{margin:8px 0 12px 18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}#gkkey,#gkdays{width:100%}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -738,7 +739,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795984362;
+const BUILD=1795986033;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -959,7 +960,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={mac:{v:1,name:'Mac',seed:'blank'},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={mac:{v:2,name:'Mac',seed:'blank',briefOnly:true},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1230,7 +1231,7 @@ function seedProfile(p){
   d.sessions.forEach(x=>{S.sessions.push(x);saveSession(x)});S.sessions.sort((a,b)=>a.startedAt-b.startedAt);return true;
 }
 /* settings a profile switches on; also catches an account up when its profile gains something later */
-function profileFlags(p){if(!p||S.main.settings.pv===p.v)return false;const st=S.main.settings;if(p.home&&st.home===undefined)st.home=true;if(p.levels===false&&st.levels===undefined)st.levels=false;if(p.name&&!st.name)st.name=p.name;if(p.coach&&st.coach===undefined)st.coach=true;if(p.meals&&st.meals===undefined)st.meals=true;if(p.daylog&&st.daylog===undefined)st.daylog=true;if(p.palette&&st.ppal!==p.palette){st.palette=st.ppal=p.palette}st.pv=p.v;return true}
+function profileFlags(p){if(!p||S.main.settings.pv===p.v)return false;const st=S.main.settings;if(p.home&&st.home===undefined)st.home=true;if(p.levels===false&&st.levels===undefined)st.levels=false;if(p.name&&!st.name)st.name=p.name;if(p.coach&&st.coach===undefined)st.coach=true;if(p.meals&&st.meals===undefined)st.meals=true;if(p.daylog&&st.daylog===undefined)st.daylog=true;if(p.briefOnly&&st.briefOnly===undefined)st.briefOnly=true;if(p.palette&&st.ppal!==p.palette){st.palette=st.ppal=p.palette}st.pv=p.v;return true}
 async function api(q,open){
   const r=await fetch(API,{method:'POST',body:JSON.stringify(open?q:Object.assign({k:apiKey,u:apiUser},q))});
   const j=await r.json();if(!j||!j.ok){const e=new Error((j&&j.err)||'error');e.code=(j&&j.err)||'error';throw e}return j;
@@ -1524,7 +1525,7 @@ function vWeek(){
       <div style="text-align:center"><h2>${label}</h2><div class="small muted num">${nice(key)} to ${nice(iso(addDays(mon,6)))}</div></div>
       <button class="mini" data-act="week" data-d="1" aria-label="Next week">›</button></div>
     ${gwWarn()}${HOME()?'':gwStrip()}${upNext()}${sleepCard()}
-    ${wkCard(mon)}
+    ${wkCard(mon)}${!HOME()&&BRIEF()&&!COACH()?(setTimeout(briefAsk,0),briefCard()):''}
     <div class="row"><div class="prog"><i style="width:${planned?Math.round(done/planned*100):0}%"></i></div><span class="small muted num"><b>${done}</b> of ${planned} done</span></div>
     <div><h3 style="margin-bottom:8px">${GW()?'Hold a workout, then drag it onto a day':'Hold a bubble, then drag it onto a day'}</h3><div class="tray">${tray}${GW()?'':`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>
     <div class="small muted">${isStarter?'This is a starter week to show how it works. ':''}Tap a workout in your week to see its exercises. Hold and drag it to move or reorder.</div>
@@ -2257,7 +2258,7 @@ function mineForm(r,t){
 }
 
 /* ---------- coach: Claude, running on a computer of the family's, reached through a private address ---------- */
-const COACHLS='sage-coach-v1',COACHON=()=>!!API&&!!S.main.settings.coach,COACH=()=>COACHON()&&!!coachCfg;  /* nothing shows until the coach computer exists */
+const COACHLS='sage-coach-v1',COACHON=()=>!!API&&(!!S.main.settings.coach||!!S.main.settings.briefOnly),BRIEF=()=>COACHON()&&!!coachCfg,COACH=()=>BRIEF()&&!S.main.settings.briefOnly;  /* briefOnly: the daily summary card and nothing else */  /* nothing shows until the coach computer exists */
 let coachCfg=null,coachUp=null;try{coachCfg=JSON.parse(localStorage.getItem(COACHLS)||'null')}catch(e){}
 async function coachInit(){
   if(!COACHON()||!apiKey)return false;
@@ -2536,11 +2537,11 @@ document.addEventListener('submit',e=>{if(e.target.id!=='extraf')return;e.preven
 document.addEventListener('input',e=>{if(e.target.id==='pick-q'){ui.pickQ=e.target.value;const l=$('#pick-list');if(l)l.innerHTML=pickRows();return}if(e.target.id==='mp-bud'&&ui.mp)ui.mp.budget=Math.max(0,Math.round(num(e.target.value)));if(e.target.id==='cin'){e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'}});
 /* morning brief on the Today screen: asked for once each time the app comes to the front */
 function briefCard(){
-  if(!COACH())return '';const b=S.coach&&S.coach.brief,today=iso(new Date()),has=b&&b.d===today;
-  return `<div class="card brief"><div class="row between" style="margin-bottom:6px"><h3>Morning brief</h3><button class="tlink" data-act="coach">Ask the coach</button></div><div class="cmd" id="brief">${has?md(b.t):coachCfg?'<span class="dots"><i></i><i></i><i></i></span>':'<p class="muted">Your coach has not been set up yet.</p>'}</div></div>`;
+  if(!BRIEF())return '';const b=S.coach&&S.coach.brief,today=iso(new Date()),has=b&&b.d===today,only=!COACH();
+  return `<div class="card brief"><div class="row between" style="margin-bottom:6px"><h3>${only?'Daily summary':'Morning brief'}</h3>${only?'':'<button class="tlink" data-act="coach">Ask the coach</button>'}</div><div class="cmd" id="brief">${has?md(b.t):coachCfg?'<span class="dots"><i></i><i></i><i></i></span>':'<p class="muted">Your coach has not been set up yet.</p>'}</div></div>`;
 }
 async function briefAsk(force){
-  const today=iso(new Date());if(!COACH()||!coachCfg||ui.briefBusy||(!force&&ui.briefDay===today&&Date.now()-(ui.briefAt||0)<20*60000))return;
+  const today=iso(new Date());if(!BRIEF()||ui.briefBusy||(!force&&ui.briefDay===today&&Date.now()-(ui.briefAt||0)<20*60000))return;
   ui.briefBusy=true;ui.briefDay=today;ui.briefAt=Date.now();let acc='';
   try{const t=await coachAsk({type:'brief'},x=>{acc+=x;const el=$('#brief');if(el)el.innerHTML=md(acc)});
     if(!S.coach)S.coach={msgs:[]};S.coach.brief={d:today,t,ts:Date.now()};const el=$('#brief');if(el)el.innerHTML=md(t);persistLocal()}
@@ -2587,7 +2588,7 @@ function vToday(){
     return `<div class="twd ${ds===today?'on':''} ${ds>today?'fut':''}"><div class="twb"><i class="${st>=goal?'hit':''}" style="height:${st?Math.max(6,Math.min(100,Math.round(st/goal*100))):0}%"></i></div><span>${DAYS[i].slice(0,1)}</span><em class="${es.length?(dn>=es.length?'done':'plan'):''}">${es.length&&dn>=es.length?'✓':''}</em></div>`}).join('');
   const weekCard=`<button class="card twk" data-act="tab" data-tab="week" data-now="1"><h3 style="margin-bottom:10px">This week</h3><div class="tw">${wk}</div><div class="small muted" style="margin-top:10px">Bars are steps against your goal. A ring is a planned workout, a tick is one done.</div></button>`;
   const la=g&&(g.acts||[])[0],recent=la&&la.t&&la.t.slice(0,10)>=iso(addDays(now,-7))?`<div class="card"><h3 style="margin-bottom:8px">Last recorded on your watch</h3><div class="gwa" style="border:0;padding:0"><span><b>${esc(la.n)}</b><small>${nice(la.t.slice(0,10))}${la.t.length>11?' · '+la.t.slice(11,16):''}</small></span><span class="num">${[la.dur?Math.round(la.dur/60)+' min':'',la.dist?fmt(la.dist/1000)+' km':'',la.cal?la.cal+' kcal':''].filter(Boolean).join(' · ')}</span></div></div>`:'';
-  if(COACH()&&coachCfg)setTimeout(briefAsk,0);
+  if(BRIEF())setTimeout(briefAsk,0);
   return gwWarn()+hero+wkCard(mon)+briefCard()+tiles+planCard+weekCard+recent;
 }
 function vPhysioStats(){
@@ -3059,6 +3060,13 @@ document.addEventListener('click',e=>{
     case 'wkp-open':wkSheet(d.k);break;
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
+    case 'gk-open':sheet(`<h2>Connect my Garmin</h2><ol class="gk"><li>On any web browser, sign in at <b>connect.garmin.com</b>.</li><li>Go to <b>Profile &amp; Account</b>, then <b>Settings</b>, then <b>Personal API Key</b>.</li><li>Tap <b>Create Key</b>, accept, choose <b>one year</b>, tap <b>Create</b>.</li><li>Copy the key and paste it here.</li></ol>
+      <input id="gkkey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your Garmin key" aria-label="Garmin key">
+      <label class="small muted" style="display:block;margin:10px 0 4px">How long does the key last?</label><select id="gkdays"><option value="365">One year</option><option value="180">180 days</option><option value="90">90 days</option><option value="30">30 days</option></select>
+      <p class="small" id="gkerr" style="color:var(--bad,#c0392b);min-height:18px;margin-top:8px"></p>
+      <button class="btn wide" data-act="gk-save">Connect</button><button class="btn quiet wide" data-act="close">Cancel</button>`);break;
+    case 'gk-save':{const k=($('#gkkey').value||'').trim(),er=$('#gkerr');if(k.length<20){er.textContent='Paste the whole key first.';break}b.disabled=true;b.textContent='Checking with Garmin…';
+      api({op:'garminkey',key:k,days:+$('#gkdays').value}).then(async()=>{closeSheet();toast('Garmin connected ⌚');try{await initCloud()}catch(e){}render()},e=>{b.disabled=false;b.textContent='Connect';er.textContent=e.code==='garmin'?'Garmin did not accept that key. Copy it again and retry.':e.code==='badkey'?'That does not look like a full key.':'Could not connect just now. Try again.'});break}
     case 'share-add':{const dd=shDocs[d.u];if(!dd)break;const n=(d.w==='*'?dd.order:[d.w]).filter(id=>shareAdd(d.u,id)).length;if(n){migrate();saveMain();render();toast(n===1?'Added to your workouts':n+' workouts added')}break}
     case 'chal-who':chalWho(d.u);break;
     case 'chal-look':chalLook();break;
@@ -3211,6 +3219,7 @@ document.addEventListener('click',e=>{
       <div class="row between"><div><b>Physio section</b><div class="small muted">A daily tick-off list for exercises from your physio.</div></div><button class="btn ${S.main.settings.physio?'':'ghost'} sm" data-act="physio-toggle">${S.main.settings.physio?'On':'Off'}</button></div>
       ${GW()?`<div><b>Watch link</b><div class="small muted">Garmin is connected. Sage fetches the latest each time you open it, so it is as fresh as the watch’s last sync with the Garmin Connect app.${gwExpiry()?' The link runs out on '+nice(gwExpiry().date)+' '+gwExpiry().date.slice(0,4)+(gwExpiry().left<=30?' ('+Math.max(0,gwExpiry().left)+' days left). Ask Max to renew it.':'.'):''}</div></div>`:''}
       <div><b>Where your data lives</b><div class="small muted">${API?(cloud==='cloud'?'Saved privately and backed up, so it survives a new phone.':cloud==='checking'?'Connecting…':cloud==='locked'?'Locked.':'Saved on this phone for now. It will back up when Sage can connect.'):cloud==='cloud'?'Saved to your Claude account, so it follows you across devices.':cloud==='checking'?'Checking…':'Saved in this browser on this device.'}</div></div>
+      ${API&&!GW()?`<div><b>Garmin watch</b><div class="small muted">Have a Garmin? Connect it and your steps, sleep and workouts come in by themselves.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open">Connect my Garmin</button></div>`:''}
       <div><b>Automatic steps</b><div class="small muted" id="drv">${driveLine()}</div><button class="btn ghost sm" style="margin-top:8px" data-act="drive-check">${API||S.main.settings.drive?'Check now':'Turn on and check'}</button></div>
       ${API?'<div><b>This phone</b><div class="small muted">Signing out removes Sage’s data from this phone only. Your backup stays, and the password brings it back.</div><button class="btn ghost sm" style="margin-top:8px" data-act="signout">Sign out on this phone</button></div>':''}
       <button class="btn ghost wide" data-act="pack">Add demo videos from a code</button>
