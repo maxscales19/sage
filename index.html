@@ -738,7 +738,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795983765;
+const BUILD=1795984362;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1542,7 +1542,7 @@ function shortList(items){return groupsOf(items).map(g=>g.map(i=>(X(items[i].ex)
 function vWorkouts(){
   const seg=`<div class="seg"><button class="${ui.wtab==='workouts'?'on':''}" data-act="wtab" data-t="workouts">My workouts</button><button class="${ui.wtab==='library'?'on':''}" data-act="wtab" data-t="library">Exercise library</button></div>`;
   if(ui.wtab==='library')return seg+vLibrary();
-  return seg+S.main.order.filter(W).map(id=>{const w=W(id);
+  return seg+`<button class="btn ghost wide" data-act="quick">⚡ Quick workout, add exercises as you go</button>`+S.main.order.filter(W).map(id=>{const w=W(id);
     const cnt=n=>n+' exercise'+(n===1?'':'s');
     const body=w.cls&&!w.vars.some(v=>v.items.length)?'':w.vars.length>1?`<div class="ochips">${w.vars.map((v,i)=>`<button class="ochip" data-act="open" data-w="${id}" data-v="${i}"><b>Option ${i+1}</b><span>${cnt(v.items.length)}</span></button>`).join('')}</div>`:`<div class="small muted" style="margin-top:8px">${cnt(w.vars[0].items.length)}</div>`;
     return `<div class="card wk" style="--c:var(--w${w.c})"><button class="wk-h" data-act="open" data-w="${id}"><div><div class="ex-n">${esc(w.name)}</div><div class="small muted">${esc(w.sub||'')}${w.cls?' · '+esc(w.cls.name)+(w.cls.wts?' with upper, lower and core weights':w.cls.props?' with the props you used':''):''}</div></div><span class="chev">›</span></button>
@@ -2766,6 +2766,15 @@ function openSteps(ds){
 }
 
 /* ---------- session logic ---------- */
+/* a workout made up as you go: starts empty, add exercises one at a time; last time's numbers still fill in */
+function startQuick(force){
+  if(S.main.active&&!force){sheet(`<h2>You have a workout in progress</h2><p class="muted">${esc(S.main.active.name)} is still open.</p><button class="btn wide" data-act="resume">Resume it</button><button class="btn danger wide" data-act="quick-force">Discard it and start a quick workout</button><button class="btn quiet" data-act="close">Cancel</button>`);return}
+  S.main.active={id:uid('s'),workoutId:'quick',v:0,name:'Quick workout',c:3,date:iso(new Date()),startedAt:Date.now(),entries:[],cls:null};
+  stopRest();closeSheet();ui.screen='session';saveMain();render();$('#main').scrollTop=0;setTimeout(()=>{if(S.main.active&&!S.main.active.entries.length)openPicker('sessAdd',null,'Add your first exercise')},350);
+}
+/* tapping Create and backing out used to leave an empty "New workout" behind */
+function dropEmpty(id){const w=W(id);if(!w||w.cls||w.name.trim()!=='New workout'||w.vars.some(v=>v.items.length))return false;delete S.main.workouts[id];S.main.order=S.main.order.filter(x=>x!==id);Object.values(S.main.plans||{}).forEach(pl=>Object.keys(pl).forEach(k=>{if(Array.isArray(pl[k]))pl[k]=pl[k].filter(e=>e.w!==id)}));return true}
+function sweepEmpty(){const cur=ui.screen&&ui.screen.wk;let n=0;S.main.order.slice().forEach(id=>{if(id!==cur&&dropEmpty(id))n++});if(n){saveMain();render()}}
 function startWorkout(wid,v,force){
   if(S.main.active&&!force){sheet(`<h2>You have a workout in progress</h2><p class="muted">${esc(S.main.active.name)} is still open.</p><button class="btn wide" data-act="resume">Resume it</button><button class="btn danger wide" data-act="start-force" data-w="${wid}" data-v="${v}">Discard it and start ${esc(vName(wid,v))}</button><button class="btn quiet" data-act="close">Cancel</button>`);return}
   const w=W(wid);if(!w)return;if(!(v>=0&&v<w.vars.length))v=nextVar(wid);
@@ -3064,7 +3073,7 @@ document.addEventListener('click',e=>{
     case 'hist-f':sc.hist.f=d.f;render();break;
     case 'sess-ask':sheet(`<h2>Delete this workout?</h2><p class="muted">It is removed from your history, charts and points. This cannot be undone.</p><button class="btn danger wide" data-act="sess-del" data-id="${d.id}">Delete it</button><button class="btn quiet wide" data-act="close">Keep it</button>`);break;
     case 'wtab':ui.wtab=d.t;render();$('#main').scrollTop=0;break;
-    case 'tab':if(d.tab==='physio'){d.tab='workouts';ui.wtab='physio'}ui.tab=d.tab;ui.moved=true;if(d.tab==='week'&&d.now)ui.weekOff=0;ui.screen=null;render();$('#main').scrollTop=0;if(d.tab==='chal')chalSync(true);if(d.tab==='workouts')shareSync();break;
+    case 'tab':if(sc&&sc.wk&&dropEmpty(sc.wk))saveMain();if(d.tab==='physio'){d.tab='workouts';ui.wtab='physio'}ui.tab=d.tab;ui.moved=true;if(d.tab==='week'&&d.now)ui.weekOff=0;ui.screen=null;render();$('#main').scrollTop=0;if(d.tab==='chal')chalSync(true);if(d.tab==='workouts')shareSync();break;
     case 'week':ui.weekOff=d.d==='0'?0:ui.weekOff+Number(d.d);render();break;
     case 'tray':sheet(`<h2>Add ${esc(W(d.w).name)} to</h2><div class="opts">${DAYS.map((n,i)=>`<button class="opt" data-act="add-pick" data-day="${i}" data-w="${d.w}">${n}</button>`).join('')}</div><p class="small muted">Tip: you can also drag it straight onto a day.</p><button class="btn quiet" data-act="close">Cancel</button>`);break;
     case 'day-add':sheet(`<h2>${DAYS[d.day]}</h2><div class="opts" style="grid-template-columns:1fr">${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="add-pick" data-day="${d.day}" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn ghost wide" data-act="act-new" data-day="${d.day}">Log cardio or steps</button><button class="btn quiet" data-act="close">Cancel</button>`);break;
@@ -3079,14 +3088,16 @@ document.addEventListener('click',e=>{
     case 'clear-week':S.main.plans[curKey()]={};if(S.main.starter===curKey())S.main.starter=null;saveMain();render();break;
     case 'open':ui.screen={wk:d.w,v:d.v!=null?+d.v:nextVar(d.w),edit:!!d.edit,from:null};render();$('#main').scrollTop=0;break;
     case 'start':startWorkout(d.w,+d.v);break;
-    case 'start-any':sheet(`<h2>Start a workout</h2><div class="opts" style="grid-template-columns:1fr">${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="start-pick" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn quiet wide" data-act="close">Cancel</button>`);break;
+    case 'quick':startQuick();break;
+    case 'quick-force':startQuick(true);break;
+    case 'start-any':sheet(`<h2>Start a workout</h2><div class="opts" style="grid-template-columns:1fr"><button class="opt w" style="--c:var(--w3)" data-act="quick">⚡ Quick workout, add exercises as you go</button>${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="start-pick" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn quiet wide" data-act="close">Cancel</button>`);break;
     case 'start-pick':{const w=W(d.w);if(!w)break;if(w.vars.length<2){ui.screen=null;startWorkout(d.w,0);break}
       sheet(`<h2>Start ${esc(w.name)}</h2><p class="muted">Which option today?</p><div class="olist">${w.vars.map((x,i)=>`<button class="orow" data-act="start" data-w="${d.w}" data-v="${i}"><span><b>Option ${i+1}</b></span><small>${esc(shortList(x.items))||'No exercises yet'}</small></button>`).join('')}</div><button class="btn quiet wide" data-act="close">Cancel</button>`);break}
     case 'start-entry':{const key=iso(mondayOf(new Date())),en=((S.main.plans[key]||{})[d.day]||[]).find(x=>x.id===d.id);if(!en||!W(en.w))break;
       const v=en.v!=null?en.v:nextVar(en.w);ui.weekOff=0;ui.screen={wk:en.w,v,edit:false,from:{day:+d.day,id:d.id,key}};startWorkout(en.w,v);break}
     case 'start-force':startWorkout(d.w,+d.v,true);break;
     case 'resume':closeSheet();ui.screen='session';render();break;
-    case 'back':if(sc&&sc.meal){ui.screen=sc.meal.back||null;render();break}if(sc&&sc.sv){ui.screen={hist:{f:sc.sv.f||'all'}};render();break}if(sc&&(sc.pick||sc.mine||sc.hist)){ui.screen=null;render();break}if(sc&&sc.from)ui.tab='week';else if(sc&&sc.wk)ui.tab='workouts';ui.screen=null;render();break;
+    case 'back':if(sc&&sc.meal){ui.screen=sc.meal.back||null;render();break}if(sc&&sc.sv){ui.screen={hist:{f:sc.sv.f||'all'}};render();break}if(sc&&(sc.pick||sc.mine||sc.hist)){ui.screen=null;render();break}if(sc&&sc.from)ui.tab='week';else if(sc&&sc.wk){ui.tab='workouts';if(dropEmpty(sc.wk))saveMain()}ui.screen=null;render();break;
     case 'close':closeSheet();break;
     case 'ph-new':phForm(null);break;
     case 'ph-edit':phForm(phItems().find(x=>x.id===d.id));break;
@@ -3107,7 +3118,7 @@ document.addEventListener('click',e=>{
     case 'var-del':sheet(`<h2>Delete Option ${sc.v+1}?</h2><p class="muted">Its exercise list goes. Your logged history stays.</p><button class="btn danger wide" data-act="var-del-yes">Yes, delete it</button><button class="btn wide" data-act="close">Cancel</button>`);break;
     case 'var-del-yes':{const w=W(sc.wk);if(w.vars.length>1){w.vars.splice(sc.v,1);sc.v=0;Object.values(S.main.plans).forEach(p=>Object.values(p).forEach(l=>(l||[]).forEach(x=>{if(x.w===sc.wk&&x.v>=w.vars.length)x.v=0})))}closeSheet();saveMain();render();break}
     case 'ed-on':sc.edit=true;render();break;
-    case 'ed-done':{const w=W(sc.wk);if(!w.name.trim())w.name='Workout';sc.edit=false;saveMain();render();$('#main').scrollTop=0;break}
+    case 'ed-done':{const w=W(sc.wk);if(!w.name.trim())w.name='Workout';if(dropEmpty(sc.wk)){ui.screen=null;ui.tab='workouts';saveMain();render();break}sc.edit=false;saveMain();render();$('#main').scrollTop=0;break}
     case 'w-col':W(sc.wk).c=+d.c;saveMain();render();break;
     case 'w-new':{const id=uid('w');S.main.workouts[id]={name:'New workout',sub:'Gym',c:(S.main.order.length%5)+1,vars:[{items:[]}]};S.main.order.push(id);ui.screen={wk:id,v:0,edit:true,from:null};saveMain();render();$('#main').scrollTop=0;const i=$('#wname');if(i){i.focus();i.select()}break}
     case 'w-del':sheet(`<h2>Delete ${esc(W(sc.wk).name)}?</h2><p class="muted">It comes off your planner too. Workouts you have already logged stay in Progress.</p><button class="btn danger wide" data-act="w-del-yes">Yes, delete it</button><button class="btn wide" data-act="close">Cancel</button>`);break;
@@ -3356,7 +3367,7 @@ async function checkUpdate(){
   }catch(e){}
 }
 /* a cold start can be handed a stale saved copy by the phone, so look for a newer one straight after opening too */
-setTimeout(()=>checkUpdate(),3000);setTimeout(()=>chalSync(true),6000);setTimeout(()=>shareSync(true),8000);
+setTimeout(()=>checkUpdate(),3000);setTimeout(()=>chalSync(true),6000);setTimeout(sweepEmpty,5000);setTimeout(()=>shareSync(true),8000);
 /* pick up changes made elsewhere (for example a shortcut sync) when the app comes back to the front */
 let lastPull=Date.now();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(mainTimer!==null&&col){clearTimeout(mainTimer);mainTimer=null;pushMain()}return}
