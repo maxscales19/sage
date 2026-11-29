@@ -738,7 +738,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795983409;
+const BUILD=1795983765;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1524,7 +1524,7 @@ function vWeek(){
       <div style="text-align:center"><h2>${label}</h2><div class="small muted num">${nice(key)} to ${nice(iso(addDays(mon,6)))}</div></div>
       <button class="mini" data-act="week" data-d="1" aria-label="Next week">›</button></div>
     ${gwWarn()}${HOME()?'':gwStrip()}${upNext()}${sleepCard()}
-    ${wkCard(mon)}${HOME()?'':chalCard()}
+    ${wkCard(mon)}
     <div class="row"><div class="prog"><i style="width:${planned?Math.round(done/planned*100):0}%"></i></div><span class="small muted num"><b>${done}</b> of ${planned} done</span></div>
     <div><h3 style="margin-bottom:8px">${GW()?'Hold a workout, then drag it onto a day':'Hold a bubble, then drag it onto a day'}</h3><div class="tray">${tray}${GW()?'':`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>
     <div class="small muted">${isStarter?'This is a starter week to show how it works. ':''}Tap a workout in your week to see its exercises. Hold and drag it to move or reorder.</div>
@@ -1547,7 +1547,7 @@ function vWorkouts(){
     const body=w.cls&&!w.vars.some(v=>v.items.length)?'':w.vars.length>1?`<div class="ochips">${w.vars.map((v,i)=>`<button class="ochip" data-act="open" data-w="${id}" data-v="${i}"><b>Option ${i+1}</b><span>${cnt(v.items.length)}</span></button>`).join('')}</div>`:`<div class="small muted" style="margin-top:8px">${cnt(w.vars[0].items.length)}</div>`;
     return `<div class="card wk" style="--c:var(--w${w.c})"><button class="wk-h" data-act="open" data-w="${id}"><div><div class="ex-n">${esc(w.name)}</div><div class="small muted">${esc(w.sub||'')}${w.cls?' · '+esc(w.cls.name)+(w.cls.wts?' with upper, lower and core weights':w.cls.props?' with the props you used':''):''}</div></div><span class="chev">›</span></button>
       ${body}<div class="row" style="margin-top:12px"><button class="btn sm" data-act="start-pick" data-w="${id}">${ICON.play}Start</button><button class="btn ghost sm" data-act="open" data-w="${id}">View</button><button class="btn ghost sm" data-act="open" data-w="${id}" data-edit="1">Edit</button></div></div>`}).join('')+
-    `<button class="btn ghost wide" data-act="w-new">+ Create a new workout</button>`+shareCards();
+    `<button class="btn ghost wide" data-act="w-new">+ Create a new workout</button>`;
 }
 function exRow(id,act,extra){const x=X(id);if(!x)return '';return `<button class="xrow" data-act="${act}" data-ex="${id}" ${extra||''}>${fig(x.p)}<span class="xt"><b>${esc(x.n)}</b><span class="small muted">${esc(x.q||'Custom')}${x.g?' · '+esc(x.g):''}</span></span><span class="chev">›</span></button>`}
 function vLibrary(){
@@ -1715,10 +1715,11 @@ function shareMine(){
   return o;
 }
 async function shareSync(force){
-  if(!API||!apiKey)return;
+  const pf=PROFILES[chMe()]||{};if(!API||!apiKey||!(pf.share||pf.take))return; /* only the sharer and the person it is for */
   try{
     if((PROFILES[chMe()]||{}).share){const js=JSON.stringify(shareMine());if(js!==shSent){await api({op:'shareset',json:js});shSent=js}}
     if(!force&&Date.now()-shAt<60000)return;
+    if(!pf.take){shDocs={};return}
     const j=await api({op:'share'}),nd={};(j.docs||[]).forEach(d=>{if(CHN[d.id]&&d.id!==chMe())try{const o=JSON.parse(d.json);if(o&&o.ws&&o.order&&o.order.length)nd[d.id]=o}catch(e){}});
     const ch=JSON.stringify(nd)!==JSON.stringify(shDocs);shDocs=nd;shAt=Date.now();try{localStorage.setItem('sage-share',JSON.stringify(nd))}catch(e){}
     /* Dad's list gets Max's workouts put straight in, once each, at the top */
@@ -2587,7 +2588,7 @@ function vToday(){
   const weekCard=`<button class="card twk" data-act="tab" data-tab="week" data-now="1"><h3 style="margin-bottom:10px">This week</h3><div class="tw">${wk}</div><div class="small muted" style="margin-top:10px">Bars are steps against your goal. A ring is a planned workout, a tick is one done.</div></button>`;
   const la=g&&(g.acts||[])[0],recent=la&&la.t&&la.t.slice(0,10)>=iso(addDays(now,-7))?`<div class="card"><h3 style="margin-bottom:8px">Last recorded on your watch</h3><div class="gwa" style="border:0;padding:0"><span><b>${esc(la.n)}</b><small>${nice(la.t.slice(0,10))}${la.t.length>11?' · '+la.t.slice(11,16):''}</small></span><span class="num">${[la.dur?Math.round(la.dur/60)+' min':'',la.dist?fmt(la.dist/1000)+' km':'',la.cal?la.cal+' kcal':''].filter(Boolean).join(' · ')}</span></div></div>`:'';
   if(COACH()&&coachCfg)setTimeout(briefAsk,0);
-  return gwWarn()+hero+wkCard(mon)+chalCard()+briefCard()+tiles+planCard+weekCard+recent;
+  return gwWarn()+hero+wkCard(mon)+briefCard()+tiles+planCard+weekCard+recent;
 }
 function vPhysioStats(){
   if(!S.main.settings.physio||!phItems().length)return '';
