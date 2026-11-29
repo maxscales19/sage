@@ -738,7 +738,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795896286;
+const BUILD=1795983150;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -944,7 +944,7 @@ const vName=(wid,v)=>{const w=W(wid);if(!w)return 'Workout';return w.name+(w.var
 function nextVar(wid){const w=W(wid);if(!w||w.vars.length<2)return 0;for(let i=S.sessions.length-1;i>=0;i--)if(S.sessions[i].workoutId===wid)return ((S.sessions[i].v||0)+1)%w.vars.length;return 0}
 const LV=()=>S.main.settings.levels!==false,HOME=()=>!!S.main.settings.home;
 const ui={tab:S.main.settings.home?'today':'week',weekOff:0,screen:null,exSel:null,wtab:'workouts',pick:null,act:null,steps:null};
-const ACTS=['Treadmill','Walk','Run','Bike ride','Stair climber','Rowing','Swim','Other'];
+const ACTS=['Treadmill','Walk','Run','Bike ride','Stair climber','Rowing','Swim','Pickleball','Padel','Tennis','Golf','Team sport','Other'];
 function ratioInfo(skipId,hs,hkm){let s=hs>0&&hkm>0?hs:0,k=s?hkm:0,n=s?1:0;(S.main.acts||[]).forEach(a=>{if(a.type==='Steps'&&a.id!==skipId&&a.hs>0&&a.hkm>0){s+=a.hs;k+=a.hkm;n++}});return n?{r:Math.min(2200,Math.max(800,s/k)),n}:{r:1300,n:0}}
 const AV=a=>{if(a.type!=='Steps')return a;const est=Math.round((a.tkm||0)*ratioInfo().r);return {...a,steps:(a.hs||0)+est,km:Math.round(((a.hkm||0)+(a.tkm||0))*100)/100,mins:0,est}};
 const acts=()=>(S.main.acts||[]).map(AV);
@@ -1741,18 +1741,24 @@ function shareCards(){
       ${d.order.filter(id=>d.ws[id]).map(id=>{const w=d.ws[id],got=!!S.main.workouts[shId(u,id)],n=w.vars[0].items.length;return `<div class="shw"><div><b>${esc(w.name)}</b><div class="small muted">${esc(w.sub||'')} · ${n} exercises</div></div>${got?'<span class="small muted">Added ✓</span>':`<button class="btn ghost sm" data-act="share-add" data-u="${u}" data-w="${esc(id)}">Add</button>`}</div>`}).join('')}</div>`}).join('');
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
-const CH={from:'2026-12-01',to:'2026-12-31',workout:10,steps:[[20000,12],[15000,8],[10000,5]],maxW:2};
+const CH={from:'2026-12-01',to:'2026-12-31',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2};
 const CHN={alex:'Alex',max:'Max',dad:'Dad'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
+/* sports score half a workout; walks, treadmill and golf score through their steps only */
+const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
 function chalDay(ds){
-  const g=GW(),o={pts:0,w:0,st:0,sb:0};
-  let w=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0).length;
-  const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps'),logged=mine.filter(a=>a.type!=='Steps'&&a.mins>=20);
-  const hadGym=w>0;w+=logged.length;
-  if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const gym=watchKind(a.type)==='gym';if(gym?!hadGym:!logged.length)w++});
-  o.w=Math.min(CH.maxW,w);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
+  const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0};
+  let w=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0).length,sp=0;
+  const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
+  const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
+  const hadGym=w>0;w+=logged.length;sp+=games.length;
+  if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
+    if(k==='gym'){if(!hadGym)w++}else if(k==='Run'){if(!logged.length)w++}else if(k==='Walk'||/golf/.test(t)){}
+    else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60)sp++}
+    else if(!logged.length)w++});
+  o.w=Math.min(CH.maxW,w);o.sp=Math.min(1,sp);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
   const b=CH.steps.find(x=>o.st>=x[0]);o.sb=b?b[1]:0;
-  o.pts=o.w*CH.workout+o.sb;return o;
+  o.pts=o.w*CH.workout+o.sp*CH.sport+o.sb;return o;
 }
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
 function chalMine(){
@@ -1887,11 +1893,12 @@ function chalWho(u){
     <button class="btn wide" style="margin-top:16px" data-act="close">Done</button>`);
 }
 function chalHow(){
-  sheet(`<h2>How to score</h2><div class="pbl"><div class="h"><span>Any workout or class</span><span class="num muted">${CH.workout}</span></div>
+  sheet(`<h2>How to score</h2><div class="pbl"><div class="h"><span>Gym, Pilates, a class, a run or a swim</span><span class="num muted">${CH.workout}</span></div>
+      <div class="h"><span>Pickleball, padel, tennis or team sport, ${CH.sportMin} min or more</span><span class="num muted">${CH.sport}</span></div>
       <div class="h"><span>10,000 step day</span><span class="num muted">+${CH.steps[2][1]}</span></div>
       <div class="h"><span>15,000 step day</span><span class="num muted">+${CH.steps[1][1]}</span></div>
       <div class="h"><span>20,000 step day</span><span class="num muted">+${CH.steps[0][1]}</span></div></div>
-    <p class="small muted" style="margin-top:8px">Most points on 31 December wins. Same points for everyone. Steps score on their own, no workout needed. Up to ${CH.maxW} workouts count each day.</p>
+    <p class="small muted" style="margin-top:8px">Most points on 31 December wins. Same points for everyone. Steps score on their own, no workout needed. Walks and golf score through their steps. Up to ${CH.maxW} workouts and one game count each day.</p>
     <button class="btn wide" style="margin-top:14px" data-act="close">Done</button>`);
 }
 /* ---------- past workouts ---------- */
