@@ -738,7 +738,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1795983150;
+const BUILD=1795983409;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -959,7 +959,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={mac:{v:1,name:'Mac',seed:'blank'},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -972,7 +972,9 @@ function applyProfile(p){
   profileFlags(p);
 }
 /* Max's own programme (Paddle Strong) and the sessions he logged before he had a login. Runs once, and only on an account with nothing logged yet. */
-const SEEDS={paddle1:()=>{
+const SEEDS={
+/* a clean start: no workouts and an empty week, for people who build their own */
+blank:()=>({ex:{},workouts:{},order:[],plans:{},sessions:[]}),paddle1:()=>{
   const E=(n,t,g,p)=>({n,t,g,q:'Custom',p,s:[]}),it=(ex,sets,reps,rest)=>({ex,sets,reps,rest,link:false});
   const ex={'mx-puh':E('Pull-Up, heavy (band)','r','Back','pullup'),'mx-puv':E('Pull-Up, volume (band)','r','Back','pullup'),'mx-sq':E('Full Squat (to pistol)','w','Legs','squat'),
     'mx-slbe':E('Single-Leg Back Extension','r','Glutes','rdl'),'mx-lmr':E('Landmine Rotation','r','Core','twist'),'mx-hlr':E('Hanging Leg Raise','r','Core','hang'),
@@ -1742,7 +1744,7 @@ function shareCards(){
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
 const CH={from:'2026-12-01',to:'2026-12-31',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2};
-const CHN={alex:'Alex',max:'Max',dad:'Dad'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8'},chMe=()=>apiUser||'alex';
+const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
@@ -1809,6 +1811,7 @@ const chToday=()=>chDemoOn()?'2026-12-12':iso(new Date());
 function chalDemo(){
   const W={max:[1,0,1,1,0,1,0, 1,1,0,1,1,0,0, 1,0,1,1,0,1],alex:[1,1,0,1,1,1,0, 0,1,1,1,0,2,0, 1,1,0,1,1,1],dad:[0,1,0,1,0,1,0, 1,0,1,0,1,0,1, 0,1,1,0,1,0]};
   const St={max:[84,121,96,103,152,207,66, 91,108,74,125,99,161,88, 102,93,110,156,81,120],alex:[102,95,131,88,104,157,72, 110,86,101,123,94,205,68, 97,115,104,89,151,108],dad:[101,112,98,154,105,121,100, 93,108,151,102,97,115,204, 106,99,152,103,110,101]};
+  const base=['max','alex','dad'],rot=(a,k)=>a.slice(k).concat(a.slice(0,k));Object.keys(CHN).forEach((u,i)=>{if(!W[u]){W[u]=rot(W[base[i%3]],i);St[u]=rot(St[base[(i+1)%3]],i+2)}});
   return Object.keys(CHN).map(u=>{const o={u,me:u===chMe(),p:0,w:0,s10:0,s15:0,s20:0,t:0,d:[],wd:W[u],sd:St[u]};
     for(let i=8;i<20;i++){const st=St[u][i]*100,b=CH.steps.find(x=>st>=x[0]),pts=W[u][i]*CH.workout+(b?b[1]:0);o.d.push(pts);o.p+=pts;o.w+=W[u][i];if(st>=20000)o.s20++;else if(st>=15000)o.s15++;else if(st>=10000)o.s10++;if(i===19)o.t=pts}
     return o}).sort((a,c)=>c.p-a.p);
@@ -1819,7 +1822,7 @@ function chalCard(){
   const today=iso(new Date());if(today>'2027-01-07')return '';
   const rows=chalRows(1),pre=today<CH.from,done=today>CH.to,medal=['👑','🥈','🥉'];
   const top=rows[0]&&!rows[0].out&&rows[0].p>0?rows[0]:null;
-  return `<button class="wkp chal" data-act="tab" data-tab="chal"><span class="row between"><small>December challenge</small><small>${pre?'Starts in '+chDaysTo()+' day'+(chDaysTo()===1?'':'s'):done?(top?CHN[top.u]+' won 🏆':'Finished'):'Leaderboard ›'}</small></span>
+  return `<button class="wkp chal" data-act="tab" data-tab="chal"><span class="row between"><small>December challenge</small><small>${pre?(chIdx(CH.from,today)===1?'Starts tomorrow':'Starts in '+chIdx(CH.from,today)+' days'):done?(top?CHN[top.u]+' won 🏆':'Finished'):'Leaderboard ›'}</small></span>
     ${!chIn()?'<span class="chrow"><b>Tap to join</b></span>':''}${rows.filter(r=>!r.out).map((r,i)=>`<span class="chrow ${r.me?'me':''}"><i>${pre||!r.p?'·':medal[i]||''}</i><b>${r.me?'You':CHN[r.u]}</b><em class="num">${r.p}</em></span>`).join('')}</button>`;
 }
 /* each person's colour and character: first in keeps it, so nobody can double up */
