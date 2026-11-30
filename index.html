@@ -754,6 +754,7 @@ input,select,textarea{font-size:16px}
 .hw small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.3}
 .hw .num{font-weight:700;font-size:17px;flex:none}
 .hwn{margin-top:8px}
+.gcnot{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;font-weight:600}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -774,7 +775,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796036315;
+const BUILD=1796036825;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1885,7 +1886,7 @@ function notifLine(){
 async function notifOn(){
   const OS=await osLoad();if(!OS){toast('Notifications are not available here.');return}
   try{await OS.Notifications.requestPermission();await OS.login(chMe())}catch(e){}
-  const el=$('#ntl');if(el)el.textContent=notifLine();const b=$('#ntb');if(b&&Notification.permission!=='default')b.remove();
+  const el=$('#ntl');if(el)el.textContent=notifLine();{const g=$('#gcnot');if(g&&Notification.permission!=='default')g.remove()}const b=$('#ntb');if(b&&Notification.permission!=='default')b.remove();
   if(window.Notification&&Notification.permission==='granted')toast('Notifications on');
 }
 
@@ -1902,7 +1903,8 @@ function stepsHelp(){sheet(`<h2>Automatic steps</h2><p class="small muted" style
 let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
 const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
-const gcAll=()=>Object.keys(gcDocs).filter(u=>CHN[u]).flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).sort((a,b)=>a.ts-b.ts).slice(-150);
+let gcPend=[];
+const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]).flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,pend:1}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
 const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
 async function gcFetch(){
   if(!API||!apiKey||gcBusy)return false;gcBusy=true;let ch=false;
@@ -1913,7 +1915,7 @@ async function gcFetch(){
 function gcTime(ts){const d=new Date(ts),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return iso(d)===iso(new Date())?t:d.toLocaleDateString([],{weekday:'short'})+' '+t}
 function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted gcnone">No messages yet. Say something.</p>';
   return ms.map((m,i)=>{const me=m.u===chMe(),same=i&&ms[i-1].u===m.u&&m.ts-ms[i-1].ts<300000;
-    return `<div class="gcm ${me?'me':''} ${same?'same':''}">${me||same?'':chAva(m.u,'sm')}<div>${me||same?'':`<small style="color:${chCol(m.u)}">${CHN[m.u]}</small>`}<p>${esc(m.t)}</p><small class="muted">${gcTime(m.ts)}</small></div></div>`}).join('')}
+    return `<div class="gcm ${me?'me':''} ${same?'same':''}" ${m.pend&&m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''}>${me||same?'':chAva(m.u,'sm')}<div>${me||same?'':`<small style="color:${chCol(m.u)}">${CHN[m.u]}</small>`}<p>${esc(m.t)}</p><small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`}).join('')}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
@@ -1922,18 +1924,22 @@ function gcCard(){const ms=gcAll().slice(-2),n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><h3>Group chat</h3><span class="small ${n?'gcn':'muted'}">${n?n+' new':'Open ›'}</span></div>
     ${ms.length?ms.map(m=>`<p class="small"><b style="color:${chCol(m.u)}">${m.u===chMe()?'You':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
 function gcOpen(){
-  sheet(`<div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div><div class="gcbox" id="gcbox">${gcList()}</div>
+  sheet(`<div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
     ${CHN[chMe()]?`<form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}`);
   const b=$('#gcbox');b.scrollTop=b.scrollHeight;gcRead();gcFetch();
-  clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},8000);
+  clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},4000);
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='gcf')return;e.preventDefault();
-  const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';
-  const me=chMe(),m={t,ts:Date.now()};gcDocs[me]=(gcDocs[me]||[]).concat([m]);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;
-  try{await gcFetch();const mine=(gcDocs[me]||[]).filter(x=>x.ts!==m.ts).concat([m]).slice(-60);gcDocs[me]=mine;await api({op:'chatset',json:JSON.stringify(mine)});gcPaint()}
-  catch(x){toast('That message did not send. Check your internet.');inp.value=t}
+  const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';inp.focus();
+  const m={t,ts:Date.now()};gcPend.push(m);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;gcSend(m);
 });
+async function gcSend(m){
+  m.fail=0;
+  try{const j=await api({op:'chatsend',t:m.t,ts:m.ts});if(!j||!j.ok)throw 0;const nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(Array.isArray(a))nd[d.id]=a}catch(e){}});gcDocs=nd;try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}
+  catch(x){m.fail=1}
+  gcPaint();
+}
 function chalCheer(to,e){closeSheet();if(chDemoOn()){toast('Sent '+e+' to '+CHN[to]);return}chK.push({to,e,at:Date.now()});chK=chK.slice(-6);try{localStorage.setItem('sage-cheers',JSON.stringify(chK))}catch(x){}toast('Sent '+e+' to '+CHN[to]);chalSync()}
 const chDemoOn=()=>false; /* the made-up preview is retired; the real board is the only board */
 const chToday=()=>chDemoOn()?'2026-12-12':iso(new Date());
@@ -3212,6 +3218,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'gc-retry':{const m=gcPend.find(x=>x.ts===+d.ts);if(m){gcSend(m);gcPaint()}break}
     case 'sthint-off':S.main.settings.stHintOff=1;saveMain();render();break;
     case 'chal-out':ui.chOut=!ui.chOut;render();break;
     case 'steps-help':stepsHelp();break;
