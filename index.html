@@ -745,6 +745,7 @@ input,select,textarea{font-size:16px}
 .sthint{background:var(--surface2);border:1.5px dashed var(--accent)}
 .sthint p{margin:6px 0 4px}
 .sthint button{padding:4px 0;background:none}
+#cls-oth{margin-bottom:10px}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -765,7 +766,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796035127;
+const BUILD=1796035750;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1671,14 +1672,15 @@ function vSession(){
       `}).join('');
   const cwRow=k=>{const ls=lastSets(cwId(A.workoutId,k));return `<div class="set cw"><span class="lab">${CWL[k]}<div class="small muted" style="font-weight:500">${ls?'last '+fmt(num(ls[0].w))+' kg':'kg'}</div></span><div class="fld"><button data-act="cw-step" data-k="${k}" data-d="-0.5" aria-label="Less">−</button><input id="f-cw-${k}" inputmode="decimal" autocomplete="off" data-f="cw" data-k="${k}" value="${esc(A.cls.wts[k]??'')}" placeholder="kg" aria-label="${CWL[k]} weight in kg"><button data-act="cw-step" data-k="${k}" data-d="0.5" aria-label="More">+</button></div></div>`};
   const classOnly=!A.entries.length&&!!A.cls;
-  const cls=A.cls?`<div class="card"><div class="ex-h"><div><div class="ex-n">${esc(A.cls.name)}</div><div class="small muted">${A.cls.wts?'45 minutes with your trainer. Add the weights you used, leave any blank, then mark it done.':A.cls.props?'45 minutes with your trainer. Tap what you used today, then mark it done.':(A.cls.cardio?'Tick it off when you have done your 45 minutes.':A.cls.gen?'Tick it off when your class is done.':'Tick it off when the class is done.')}</div></div></div>
+  const cls=A.cls?`<div class="card"><div class="ex-h"><div><div class="ex-n">${A.cls.cardio?'What cardio did you do?':A.cls.gen?'What class did you do?':esc(A.cls.name)}</div><div class="small muted">${A.cls.wts?'45 minutes with your trainer. Add the weights you used, leave any blank, then mark it done.':A.cls.props?'45 minutes with your trainer. Tap what you used today, then mark it done.':(A.cls.cardio?'Tick it off when you have done your 45 minutes.':A.cls.gen?'Tick it off when your class is done.':'Tick it off when the class is done.')}</div></div></div>
+    ${A.cls.cardio||A.cls.gen?clsPicker(A.cls):''}
     ${A.cls.wts?CW.map(cwRow).join(''):''}
     ${A.cls.props?`<div class="cprops"><small>Hand weights (kg)</small><div class="cpk">${PKG.map(n=>`<button class="${(A.cls.props.kg||[]).includes(n)?'on':''}" data-act="cp-kg" data-n="${n}" aria-pressed="${(A.cls.props.kg||[]).includes(n)}" aria-label="${n} kilogram weights">${n}</button>`).join('')}</div><small>Other props</small><div class="cpp">${PROPS.map(x=>`<button class="${A.cls.props[x[0]]?'on':''}" data-act="cp-prop" data-k="${x[0]}" aria-pressed="${!!A.cls.props[x[0]]}">${x[1]}</button>`).join('')}</div></div>`:''}
     ${classOnly?'':`<button class="donebtn ${A.cls.done?'on':''}" data-act="cls-check" aria-pressed="${!!A.cls.done}">${A.cls.done?(A.cls.cardio?'✓ Cardio done':'✓ Class done'):(A.cls.cardio?'Tick when your cardio is done':'Tick when the class is done')}</button>`}</div>`:'';
   return `<div class="sess-h"><button class="back" data-act="back">‹ Back</button>${classOnly?'':'<span class="small muted num" id="elapsed"></span>'}${COACH()&&!classOnly?'<button class="btn ghost sm" data-act="coach">Ask coach</button>':''}<button class="btn sm" data-act="finish">${classOnly?'✓ Done':'Finish'}</button></div>
     <div><span class="tag" style="background:var(--w${w.c});color:var(--w-ink)">${esc(w.sub||'Workout')}</span><h2>${esc(A.name)}</h2>${A.entries.length?'<p class="small muted" style="margin-top:4px">Machine taken? Tap Swap for a substitute. Anything you change in here is for today only.</p>':''}</div>
     ${cards}${classOnly?'':'<button class="btn ghost wide" data-act="s-add">+ Add an exercise</button>'}${cls}
-    <button class="btn wide" data-act="finish">${classOnly?'✓ Class done':'Finish workout'}</button><button class="btn danger wide" data-act="discard">Discard this workout</button>`;
+    <button class="btn wide" data-act="finish">${classOnly?(A.cls.cardio?'✓ Cardio done':'✓ Class done'):'Finish workout'}</button><button class="btn danger wide" data-act="discard">Discard this workout</button>`;
 }
 
 function chart(pts,unit){
@@ -1799,7 +1801,7 @@ const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.cha
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
 function chalDay(ds){
   const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0};
-  let w=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0).length,sp=0;
+  let w=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk))).length,sp=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin).length;
   const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
   const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
   const hadGym=w>0;w+=logged.length;sp+=games.length;
@@ -2941,6 +2943,19 @@ function onCheck(ei,si){
   render();
   if(pb)celebrate(pb,e.name);
 }
+
+/* class and cardio starters: pick what you did, or type your own */
+const CLSPICK={cardio:[['Bike','🚴'],['Swim','🏊'],['Run','🏃'],['Rower','🚣'],['Tennis','🎾'],['Walk','🚶'],['Elliptical','🏃‍♀️'],['Stair climber','🪜'],['Hike','🥾'],['Pickleball','🏓'],['Padel','🥎'],['Other','➕']],
+  gen:[['Pilates','🤸'],['Reformer','🧘‍♀️'],["Barry's",'🔥'],['Boot camp','💪'],['Yoga','🧘'],['Hot yoga','🌶️'],['Spin','🚴'],['HIIT','⚡'],['Boxing','🥊'],['Dance','💃'],['CrossFit','🏋️'],['Other','➕']]};
+const CLSSPORT=['Tennis','Pickleball','Padel'];
+function clsPicker(c){const L=CLSPICK[c.cardio?'cardio':'gen'];
+  return `<div class="actg" id="clsg" style="margin-top:10px">${L.map(x=>`<button class="${c.pick===x[0]?'on':''}" data-act="cls-pick" data-v="${esc(x[0])}"><span>${x[1]}</span>${esc(x[0])}</button>`).join('')}</div>
+  <div id="cls-oth" ${c.pick==='Other'?'':'hidden'}><label class="lbl" for="cls-other">What was it?</label><input class="txt" id="cls-other" maxlength="30" autocomplete="off" value="${esc(c.other||'')}" placeholder="${c.cardio?'e.g. Kayak, Ski erg':'e.g. Barre, F45'}"></div>
+  <label class="lbl" for="cls-mins">Minutes</label><input class="txt" id="cls-mins" inputmode="numeric" value="${esc(String(c.mins||45))}" style="max-width:120px">`}
+function clsLabel(c){if(!c.pick)return c.name;const n=c.pick==='Other'?String(c.other||'').trim():c.pick;if(!n)return c.name;return c.gen&&!/class$/i.test(n)?n+' class':n}
+document.addEventListener('input',e=>{const A=S.main&&S.main.active;if(!A||!A.cls)return;
+  if(e.target.id==='cls-other'){A.cls.other=e.target.value.slice(0,30);saveMain()}
+  else if(e.target.id==='cls-mins'){A.cls.mins=Math.max(0,Math.round(num(e.target.value)))||45;saveMain()}});
 function classDone(){
   const A=S.main.active,c=A.cls;c.done=true;c.pb={};let first=null;
   if(c.wts)CW.forEach(k=>{const w=num(c.wts[k]);if(!(w>0))return;const pr=stats(cwId(A.workoutId,k),S.sessions);
@@ -2956,7 +2971,7 @@ function finish(){
   const clsDone=A.cls&&A.cls.done;
   if(!entries.length&&!clsDone){sheet(`<h2>Nothing logged yet</h2><p class="muted">Tick off at least one set or the class to save this workout.</p><button class="btn wide" data-act="close">Keep going</button><button class="btn danger wide" data-act="discard-yes">Discard workout</button>`);return}
   const sess={id:A.id,workoutId:A.workoutId,v:A.v||0,name:A.name,c:A.c,date:A.date,startedAt:A.startedAt,finishedAt:Date.now(),entries};
-  if(clsDone){sess.cls={name:A.cls.name,mins:num(A.cls.mins)};if(A.cls.props){const P=A.cls.props,o={};if((P.kg||[]).length)o.kg=P.kg.slice().sort((a,b)=>a-b);PROPS.forEach(x=>{if(P[x[0]])o[x[0]]=1});if(Object.keys(o).length)sess.cls.props=o;if(o.kg){const st={w:Math.max(...o.kg),r:1};if(A.cls.pb&&A.cls.pb.wt)st.pb=1;entries.push({ex:cwId(A.workoutId,'wt'),name:(X(cwId(A.workoutId,'wt'))||{n:'Class weights'}).n,type:'k',sets:[st]})}}if(A.cls.wts)CW.forEach(k=>{const w=num(A.cls.wts[k]);if(w>0){const st={w,r:1};if(A.cls.pb&&A.cls.pb[k])st.pb=1;entries.push({ex:cwId(A.workoutId,k),name:(X(cwId(A.workoutId,k))||{n:k+' weight'}).n,type:'k',sets:[st]})}})}
+  if(clsDone){sess.cls={name:clsLabel(A.cls),mins:num(A.cls.mins)};if(A.cls.cardio&&CLSSPORT.indexOf(A.cls.pick)>=0)sess.cls.sport=1;if(A.cls.cardio&&A.cls.pick==='Walk')sess.cls.walk=1;if(A.cls.props){const P=A.cls.props,o={};if((P.kg||[]).length)o.kg=P.kg.slice().sort((a,b)=>a-b);PROPS.forEach(x=>{if(P[x[0]])o[x[0]]=1});if(Object.keys(o).length)sess.cls.props=o;if(o.kg){const st={w:Math.max(...o.kg),r:1};if(A.cls.pb&&A.cls.pb.wt)st.pb=1;entries.push({ex:cwId(A.workoutId,'wt'),name:(X(cwId(A.workoutId,'wt'))||{n:'Class weights'}).n,type:'k',sets:[st]})}}if(A.cls.wts)CW.forEach(k=>{const w=num(A.cls.wts[k]);if(w>0){const st={w,r:1};if(A.cls.pb&&A.cls.pb[k])st.pb=1;entries.push({ex:cwId(A.workoutId,k),name:(X(cwId(A.workoutId,k))||{n:k+' weight'}).n,type:'k',sets:[st]})}})}
   const before=snap();
   S.sessions.push(sess);S.main.active=null;stopRest();saveSession(sess);saveMain();
   const gain=gained(before);
@@ -3281,6 +3296,7 @@ document.addEventListener('click',e=>{
     case 'check':onCheck(+d.e,+d.s);break;
     case 'step':{const s=A.entries[+d.e].sets[+d.s],v=Math.max(0,num(s[d.f])+Number(d.d));s[d.f]=fmt(v);const i=document.getElementById(`f-${d.e}-${d.s}-${d.f}`);if(i)i.value=s[d.f];saveMain();break}
     case 'cls-step':A.cls.mins=Math.max(5,num(A.cls.mins)+Number(d.d));$('#f-cls').value=A.cls.mins;saveMain();break;
+    case 'cls-pick':{const A=S.main.active;if(!A||!A.cls)break;A.cls.pick=d.v;saveMain();document.querySelectorAll('#clsg button').forEach(x=>x.classList.toggle('on',x.dataset.v===d.v));const o=$('#cls-oth');if(o){o.hidden=d.v!=='Other';if(d.v==='Other')$('#cls-other').focus()}break}
     case 'cls-check':if(A.cls.done){A.cls.done=false;A.cls.pb={};saveMain();render()}else{const r=classDone();render();if(r)celebrate(r.pb,r.name)}break;
     case 'cp-kg':{const P=A.cls.props,n=+d.n;P.kg=P.kg||[];const i=P.kg.indexOf(n);if(i>=0)P.kg.splice(i,1);else P.kg.push(n);b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0);saveMain();break}
     case 'cp-prop':{const P=A.cls.props;P[d.k]=!P[d.k];b.classList.toggle('on',!!P[d.k]);b.setAttribute('aria-pressed',!!P[d.k]);saveMain();break}
