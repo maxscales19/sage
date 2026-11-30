@@ -850,6 +850,14 @@ input,select,textarea{font-size:16px}
 .hostc.mini .chav{margin:0}
 .gcf{align-items:flex-end}
 #gcin{resize:none;height:46px;min-height:46px;max-height:128px;padding:12px 14px;line-height:1.3;overflow-y:auto;font-family:inherit;display:block}
+.gcph{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:none;border-radius:50%;background:var(--surface2);font-size:21px;cursor:pointer}
+.gcimg{display:block;width:220px;max-width:100%;min-height:120px;border-radius:12px;margin:-4px -6px 4px;object-fit:cover;background:rgba(0,0,0,.06);-webkit-touch-callout:none}
+.gcimg[src]{min-height:0;height:auto}
+.gcm p:has(.gcimg){padding:8px}
+#gcview{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+#gcview img{max-width:100%;max-height:100%;object-fit:contain}
+#gcview button{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:38px;height:38px;font-size:18px}
+.gcimg:not([src]){color:transparent;font-size:0}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -870,7 +878,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796073291;
+const BUILD=1796073826;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2011,7 +2019,7 @@ let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
 const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
 let gcPend=[];
-const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]&&Array.isArray(gcDocs[u])).flatMap(u=>gcDocs[u].map(m=>({u,t:m.t,ts:m.ts,re:m.re}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,re:m.re,pend:1,fail:m.fail}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
+const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]&&Array.isArray(gcDocs[u])).flatMap(u=>gcDocs[u].map(m=>({u,t:m.t,ts:m.ts,re:m.re,img:m.img}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,re:m.re,img:m.img,pend:1,fail:m.fail}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
 const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
 /* reactions: r_<name> docs map "author:ts" to an emoji; mine are kept locally until the server has them */
 let gcMyR={};
@@ -2041,9 +2049,9 @@ function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted g
     const k=gcKey(m),rs=R[k]||[],grp={};rs.forEach(r=>{grp[r.e]=grp[r.e]||{n:0,me:0,who:[]};grp[r.e].n++;if(r.me)grp[r.e].me=1;grp[r.e].who.push(r.me?'You':CHN[r.u]||r.u)});
     const chips=Object.keys(grp).length?`<div class="gcr">${Object.keys(grp).map(e=>`<span class="${grp[e].me?'me':''}" data-act="gc-react" data-k="${k}" data-e="${e}" title="${esc(grp[e].who.join(', '))}">${e}${grp[e].n>1?' '+grp[e].n:''}</span>`).join('')}</div>`:'';
     const q=m.re?`<span class="gcq"><b>${m.re.u==='host'?HOST_NM:m.re.u===chMe()?'You':esc(CHN[m.re.u]||m.re.u)}</b> ${esc(m.re.t||'')}</span>`:'';
-    out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-k="${k}"`}>${q}${esc(m.t)}</p>${chips}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
+    out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-k="${k}"`}>${q}${m.img?gcImgTag(m.img):''}${m.t?esc(m.t):''}</p>${chips}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
   return out}
-function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
+function gcPaint(){const b=$('#gcbox');if(b){setTimeout(gcLoadImgs,0);const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard();const h=$('#hostprev');if(h)h.outerHTML=hostCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot();const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function navDot(){const c=$('#nav .nvcup');if(!c)return;const n=gcNew();c.classList.toggle('unread',n>0);c.setAttribute('data-n',n>9?'9+':String(n))}
@@ -2076,8 +2084,8 @@ document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='gcin'){setTi
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
   sheet(`<div class="gcwrap"><div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
-    ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><textarea class="txt" id="gcin" maxlength="300" rows="1" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"></textarea><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
-  const inn=$('#sheet .in');if(inn)inn.classList.add('gcin');gcFit();
+    ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><label class="gcph" aria-label="Add a photo"><input type="file" accept="image/*" id="gcfile" hidden>📷</label><textarea class="txt" id="gcin" maxlength="300" rows="1" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"></textarea><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
+  const inn=$('#sheet .in');if(inn)inn.classList.add('gcin');gcFit();gcLoadImgs();
   const b=$('#gcbox'),nl=b.querySelector('.gcnewl');if(nl)b.scrollTop=Math.max(0,nl.offsetTop-80);else b.scrollTop=b.scrollHeight;gcRead();gcFetch();
   clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},4000);
 }
@@ -2088,13 +2096,14 @@ document.addEventListener('submit',async e=>{
 });
 async function gcSend(m){
   m.fail=0;
-  try{const q={op:'chatsend',t:m.t,ts:m.ts};if(m.re)q.re=JSON.stringify(m.re);const j=await api(q);if(!j||!j.ok)throw 0;const nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(a&&typeof a==='object')nd[d.id]=a}catch(e){}});gcDocs=nd;try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}
+  try{if(m.data&&!m.up){const u=await api({op:'imgput',id:m.img,data:m.data});if(!u||!u.ok)throw 0;m.up=1}
+    const q={op:'chatsend',t:m.t,ts:m.ts};if(m.img)q.img=m.img;if(m.re)q.re=JSON.stringify(m.re);const j=await api(q);if(!j||!j.ok)throw 0;const nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(a&&typeof a==='object')nd[d.id]=a}catch(e){}});gcDocs=nd;try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}
   catch(x){m.fail=1}
   gcPaint();
 }
 
 /* WhatsApp/Instagram style: hold a message to react, swipe it right to reply, double-tap for a heart */
-function gcStartReply(k){const m=gcFind(k);if(!m)return;gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcReBar();const i=$('#gcin');if(i)i.focus()}
+function gcStartReply(k){const m=gcFind(k);if(!m)return;gcRe={u:m.u,ts:m.ts,t:(m.t||'📷 Photo').slice(0,80)};gcReBar();const i=$('#gcin');if(i)i.focus()}
 function buzz(){try{if(navigator.vibrate&&navigator.vibrate(12))return}catch(e){}
   try{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';l.setAttribute('aria-hidden','true');document.body.appendChild(l);l.click();l.remove()}catch(e){}}
 function gcPopX(){const o=$('#gcpop');if(o)o.remove()}
@@ -2119,6 +2128,18 @@ document.addEventListener('pointerup',()=>gcEnd(false));
 document.addEventListener('pointercancel',()=>gcEnd(true));
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#gcbox, #gcpop'))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#gcbox, #gcpop'))e.preventDefault()});
+
+/* chat photos: shrunk on the phone, stored on the server, fetched once per open */
+const gcImgC={},gcImgBusy={};
+function gcImgTag(id){const src=gcImgC[id];return `<img class="gcimg" data-img="${id}" data-act="gc-imgview" alt="Photo" ${src?`src="${src}"`:''}>`}
+async function gcLoadImgs(){document.querySelectorAll('img.gcimg:not([src])').forEach(async el=>{const id=el.dataset.img;if(gcImgC[id]){el.src=gcImgC[id];return}if(gcImgBusy[id])return;gcImgBusy[id]=1;
+  try{const j=await api({op:'img',id});if(j&&j.ok&&j.data){gcImgC[id]='data:image/jpeg;base64,'+j.data;document.querySelectorAll(`img.gcimg[data-img="${id}"]`).forEach(x=>x.src=gcImgC[id])}}catch(e){}gcImgBusy[id]=0})}
+function gcShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let out='';for(const [mx,q] of [[1080,.72],[900,.6],[720,.5]]){const k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<600000)break}res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='gcfile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=await gcShrink(f)}catch(x){toast('That photo could not be read.');return}
+  const id=(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(0,20),t=($('#gcin')&&$('#gcin').value.trim().slice(0,300))||'';if(t){$('#gcin').value='';gcGrow()}
+  gcImgC[id]=d;const m={t,ts:Date.now(),img:id,data:d.split(',')[1]};if(gcRe){m.re={u:gcRe.u,ts:gcRe.ts,t:gcRe.t};gcRe=null;gcReBar()}gcPend.push(m);gcPaint();const b=$('#gcbox');if(b)setTimeout(()=>b.scrollTop=b.scrollHeight,50);gcSend(m)});
+function gcImgView(id){const src=gcImgC[id];if(!src)return;const o=document.createElement('div');o.id='gcview';o.innerHTML=`<img src="${src}" alt="Photo"><button aria-label="Close">✕</button>`;o.onclick=()=>o.remove();document.body.appendChild(o)}
 function gcFind(k){return gcAll().find(m=>gcKey(m)===k)}
 async function gcReact(k,e){gcPopX();const R=gcReacts(),cur=(R[k]||[]).find(r=>r.me),ne=cur&&cur.e===e?'':e;gcMyR[k]=ne;gcSel=null;gcPaint();
   try{await api({op:'chatreact',mk:k,e:ne})}catch(x){toast('That reaction did not send.')}}
@@ -3408,6 +3429,7 @@ document.addEventListener('click',e=>{
     case 'gc-open':gcOpen();break;
     case 'host-open':hostOpen();break;
     case 'gc-pop-x':gcPopX();break;
+    case 'gc-imgview':gcImgView(d.img);break;
     case 'gc-copy':{const m=gcFind(d.k);gcPopX();if(m&&navigator.clipboard)navigator.clipboard.writeText(m.t).then(()=>toast('Copied'),()=>{});break}
     case 'gc-react':gcReact(d.k,d.e);break;
     case 'gc-reply':{gcPopX();gcStartReply(d.k);break}
