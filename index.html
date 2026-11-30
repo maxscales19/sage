@@ -844,7 +844,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796040481;
+const BUILD=1796068047;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2138,7 +2138,7 @@ function vChal(){
     ${inn.map((r,ri)=>`<b style="color:${chCol(r.u)}">${r.me?'You':CHN[r.u]}</b>${wk.map((ds,k)=>{const i=chIdx(ds,CH.from),v=i<0||ds>today?null:(r.d[i]||0);return `<em class="num ${best[k]===ri?'win':''}" ${best[k]===ri?`style="background:${chCol(r.u)}"`:''}>${v===null?'':v||'·'}</em>`}).join('')}`).join('')}</div>
     <p class="small muted" style="margin-top:10px">The filled box won that day.</p></div>`;
   /* totals: this week or all of December */
-  const all=ui.chStat==='m',from=all?chIdx(CH.from,CHS):chIdx(iso(mon),CHS),to=chIdx(today,CHS);
+  const all=ui.chStat==='m',from=all?chIdx(CH.from,CHS):Math.max(chIdx(CH.from,CHS),chIdx(iso(mon),CHS)),to=chIdx(today,CHS);
   const tot=r=>{let w=0,st=0,big=0;for(let i=Math.max(0,from);i<=to;i++){w+=(r.wd||[])[i]||0;const x=((r.sd||[])[i]||0)*100;st+=x;if(x>=10000)big++}return {w,st,big}};
   const totals=pre||!inn.length?'':`<div class="card"><div class="row between" style="margin-bottom:10px"><h3>Totals</h3><div class="seg sm" role="group"><button class="${all?'':'on'}" data-act="chal-stat" data-v="w">This week</button><button class="${all?'on':''}" data-act="chal-stat" data-v="m">December</button></div></div>
     <div class="chtot"><span></span><small>Workouts</small><small>10k+ days</small><small>Steps</small>
