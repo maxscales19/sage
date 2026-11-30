@@ -756,6 +756,26 @@ input,select,textarea{font-size:16px}
 .hwn{margin-top:8px}
 .gcnot{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;font-weight:600}
 .gcm.host p{background:linear-gradient(160deg,#FFF6DA,#F6E6B0);color:#3a2a00;white-space:pre-line}
+.gcwrap{display:flex;flex-direction:column;height:min(86vh,calc(100dvh - 90px))}
+.gcwrap .gcbox{flex:1;max-height:none;min-height:0}
+.gcday{text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px}
+.gcnewl{display:flex;align-items:center;gap:8px;margin:12px 0 2px;color:#E5484D;font-size:12px;font-weight:700}
+.gcnewl::before,.gcnewl::after{content:'';flex:1;height:1px;background:#E5484D;opacity:.5}
+.gcm p{cursor:pointer;-webkit-user-select:none;user-select:none}
+.gcr{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 6px 0;position:relative;z-index:1}
+.gcm.me .gcr{justify-content:flex-end}
+.gcr span{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1px 7px;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.gcr span.me{border-color:var(--accent)}
+.gcbar{display:flex;gap:2px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:4px 6px;margin:6px 0 2px;box-shadow:0 4px 14px rgba(0,0,0,.12);width:max-content;max-width:100%;flex-wrap:wrap}
+.gcm.me .gcbar{margin-left:auto}
+.gcbar button{font-size:22px;padding:2px 5px;background:none}
+.gcbar .gcrp{font-size:13px;font-weight:600;color:var(--ink);padding:4px 8px}
+.gcq{border-left:3px solid currentColor;opacity:.8;font-size:12.5px;padding:2px 0 2px 8px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.gcre{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;background:var(--surface2);border-radius:12px;padding:6px 10px;margin-bottom:6px}
+.gcre span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gcre button{background:none;font-size:15px;padding:2px 4px}
+.gcq{display:block}
+.gcre[hidden]{display:none}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -776,7 +796,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796037982;
+const BUILD=1796038239;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1905,19 +1925,38 @@ let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
 const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
 let gcPend=[];
-const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]||u==='host').flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,pend:1}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
+const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>(CHN[u]||u==='host')&&Array.isArray(gcDocs[u])).flatMap(u=>gcDocs[u].map(m=>({u,t:m.t,ts:m.ts,re:m.re}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,re:m.re,pend:1,fail:m.fail}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
 const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
+/* reactions: r_<name> docs map "author:ts" to an emoji; mine are kept locally until the server has them */
+let gcMyR={};
+const gcKey=m=>m.u+':'+m.ts;
+function gcReacts(){const R={};Object.keys(gcDocs).forEach(id=>{if(id.slice(0,2)!=='r_'||!gcDocs[id]||Array.isArray(gcDocs[id]))return;const u=id.slice(2);if(u===chMe())return;Object.keys(gcDocs[id]).forEach(k=>{(R[k]=R[k]||[]).push({u,e:gcDocs[id][k]})})});
+  const mine=Object.assign({},(gcDocs['r_'+chMe()]&&!Array.isArray(gcDocs['r_'+chMe()]))?gcDocs['r_'+chMe()]:{},gcMyR);Object.keys(mine).forEach(k=>{if(mine[k])(R[k]=R[k]||[]).push({u:chMe(),e:mine[k],me:1})});return R}
+const GC_E=['❤️','😂','🔥','👏','💪','😮'];
 async function gcFetch(){
   if(!API||!apiKey||gcBusy)return false;gcBusy=true;let ch=false;
-  try{const j=await api({op:'chat'}),nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(Array.isArray(a))nd[d.id]=a}catch(e){}});
-    ch=JSON.stringify(nd)!==JSON.stringify(gcDocs);gcDocs=nd;gcAt=Date.now();try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}catch(e){}
+  try{const j=await api({op:'chat'}),nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(a&&typeof a==='object')nd[d.id]=a}catch(e){}});
+    ch=JSON.stringify(nd)!==JSON.stringify(gcDocs);gcDocs=nd;gcAt=Date.now();
+    const sv=nd['r_'+chMe()]||{};Object.keys(gcMyR).forEach(k=>{if((sv[k]||'')===(gcMyR[k]||''))delete gcMyR[k]});
+    try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}catch(e){}
   gcBusy=false;if(ch){gcPaint();navDot()}return ch;
 }
-function gcTime(ts){const d=new Date(ts),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return iso(d)===iso(new Date())?t:d.toLocaleDateString([],{weekday:'short'})+' '+t}
+function gcTime(ts){return new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function gcDay(ts){const d=iso(new Date(ts)),t=iso(new Date());if(d===t)return 'Today';if(d===iso(addDays(new Date(),-1)))return 'Yesterday';return new Date(ts).toLocaleDateString([],{weekday:'long',day:'numeric',month:'short'})}
+let gcDiv=0,gcRe=null,gcSel=null;
 function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted gcnone">No messages yet. Say something.</p>';
-  return ms.map((m,i)=>{const me=m.u===chMe(),same=i&&ms[i-1].u===m.u&&m.ts-ms[i-1].ts<300000;
-    const host=m.u==='host',nm=host?'The Host 🎙️':CHN[m.u],av=host?'<span class="chav sm em" style="--c:#C9A227">🎙️</span>':chAva(m.u,'sm');
-    return `<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}" ${m.pend&&m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''}>${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p>${esc(m.t)}</p><small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`}).join('')}
+  const R=gcReacts();let out='',divDone=false;
+  ms.forEach((m,i)=>{const prev=ms[i-1],me=m.u===chMe(),host=m.u==='host';
+    if(!prev||iso(new Date(prev.ts))!==iso(new Date(m.ts)))out+=`<div class="gcday">${gcDay(m.ts)}</div>`;
+    if(gcDiv&&!divDone&&!me&&m.ts>gcDiv){out+='<div class="gcnewl"><span>New messages</span></div>';divDone=true}
+    const same=prev&&prev.u===m.u&&m.ts-prev.ts<300000&&iso(new Date(prev.ts))===iso(new Date(m.ts))&&!(gcDiv&&!divDone);
+    const nm=host?'The Host 🎙️':CHN[m.u],av=host?'<span class="chav sm em" style="--c:#C9A227">🎙️</span>':chAva(m.u,'sm');
+    const k=gcKey(m),rs=R[k]||[],grp={};rs.forEach(r=>{grp[r.e]=grp[r.e]||{n:0,me:0,who:[]};grp[r.e].n++;if(r.me)grp[r.e].me=1;grp[r.e].who.push(r.me?'You':CHN[r.u]||r.u)});
+    const chips=Object.keys(grp).length?`<div class="gcr">${Object.keys(grp).map(e=>`<span class="${grp[e].me?'me':''}" title="${esc(grp[e].who.join(', '))}">${e}${grp[e].n>1?' '+grp[e].n:''}</span>`).join('')}</div>`:'';
+    const q=m.re?`<span class="gcq"><b>${m.re.u==='host'?'Host':m.re.u===chMe()?'You':esc(CHN[m.re.u]||m.re.u)}</b> ${esc(m.re.t||'')}</span>`:'';
+    const sel=gcSel===k&&!m.pend?`<div class="gcbar">${GC_E.map(e=>`<button data-act="gc-react" data-k="${k}" data-e="${e}">${e}</button>`).join('')}<button class="gcrp" data-act="gc-reply" data-k="${k}">↩︎ Reply</button></div>`:'';
+    out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-act="gc-sel" data-k="${k}"`}>${q}${esc(m.t)}</p>${chips}${sel}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
+  return out}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
@@ -1925,23 +1964,28 @@ function navDot(){const c=$('#nav .nvcup');if(c)c.classList.toggle('dot',gcNew()
 function gcCard(){const ms=gcAll().slice(-2),n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><h3>Group chat</h3><span class="small ${n?'gcn':'muted'}">${n?n+' new':'Open ›'}</span></div>
     ${ms.length?ms.map(m=>`<p class="small"><b style="color:${m.u==='host'?'#B8901C':chCol(m.u)}">${m.u===chMe()?'You':m.u==='host'?'🎙️ Host':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
+function gcReBar(){const r=$('#gcre');if(!r)return;if(!gcRe){r.hidden=true;r.innerHTML='';return}r.hidden=false;r.innerHTML=`<span>↩︎ Replying to <b>${gcRe.u==='host'?'the Host':gcRe.u===chMe()?'yourself':esc(CHN[gcRe.u]||gcRe.u)}</b>: ${esc(gcRe.t)}</span><button data-act="gc-reply-x" aria-label="Cancel reply">✕</button>`}
 function gcOpen(){
-  sheet(`<div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
-    ${CHN[chMe()]?`<form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}`);
-  const b=$('#gcbox');b.scrollTop=b.scrollHeight;gcRead();gcFetch();
+  gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
+  sheet(`<div class="gcwrap"><div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
+    ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
+  const b=$('#gcbox'),nl=b.querySelector('.gcnewl');if(nl)b.scrollTop=Math.max(0,nl.offsetTop-80);else b.scrollTop=b.scrollHeight;gcRead();gcFetch();
   clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},4000);
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='gcf')return;e.preventDefault();
   const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';inp.focus();
-  const m={t,ts:Date.now()};gcPend.push(m);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;gcSend(m);
+  const m={t,ts:Date.now()};if(gcRe)m.re={u:gcRe.u,ts:gcRe.ts,t:gcRe.t};gcRe=null;gcReBar();gcPend.push(m);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;gcSend(m);
 });
 async function gcSend(m){
   m.fail=0;
-  try{const j=await api({op:'chatsend',t:m.t,ts:m.ts});if(!j||!j.ok)throw 0;const nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(Array.isArray(a))nd[d.id]=a}catch(e){}});gcDocs=nd;try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}
+  try{const q={op:'chatsend',t:m.t,ts:m.ts};if(m.re)q.re=JSON.stringify(m.re);const j=await api(q);if(!j||!j.ok)throw 0;const nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(a&&typeof a==='object')nd[d.id]=a}catch(e){}});gcDocs=nd;try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}
   catch(x){m.fail=1}
   gcPaint();
 }
+function gcFind(k){return gcAll().find(m=>gcKey(m)===k)}
+async function gcReact(k,e){const R=gcReacts(),cur=(R[k]||[]).find(r=>r.me),ne=cur&&cur.e===e?'':e;gcMyR[k]=ne;gcSel=null;gcPaint();
+  try{await api({op:'chatreact',k,e:ne})}catch(x){toast('That reaction did not send.')}}
 function chalCheer(to,e){closeSheet();if(chDemoOn()){toast('Sent '+e+' to '+CHN[to]);return}chK.push({to,e,at:Date.now()});chK=chK.slice(-6);try{localStorage.setItem('sage-cheers',JSON.stringify(chK))}catch(x){}toast('Sent '+e+' to '+CHN[to]);chalSync()}
 const chDemoOn=()=>false; /* the made-up preview is retired; the real board is the only board */
 const chToday=()=>chDemoOn()?'2026-12-12':iso(new Date());
@@ -3220,6 +3264,10 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'gc-sel':gcSel=gcSel===d.k?null:d.k;gcPaint();break;
+    case 'gc-react':gcReact(d.k,d.e);break;
+    case 'gc-reply':{const m=gcFind(d.k);if(m){gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcSel=null;gcPaint();gcReBar();const i=$('#gcin');if(i)i.focus()}break}
+    case 'gc-reply-x':gcRe=null;gcReBar();break;
     case 'host-mute':S.main.settings.hostMute=!S.main.settings.hostMute;saveMain();chSent='';chalSync(true);d.el&&0;render();toast(S.main.settings.hostMute?'Host buzzes muted. Messages still show in the chat.':'Host buzzes on');break;
     case 'gc-retry':{const m=gcPend.find(x=>x.ts===+d.ts);if(m){gcSend(m);gcPaint()}break}
     case 'sthint-off':S.main.settings.stHintOff=1;saveMain();render();break;
