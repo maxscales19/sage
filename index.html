@@ -829,6 +829,9 @@ input,select,textarea{font-size:16px}
 .whochips span{background:var(--surface2);border-radius:14px;padding:6px 12px;font-size:15px}
 .wholist{margin-top:10px;border-top:1px solid var(--line)}
 .wholist div{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
+#sheet .in>*{flex-shrink:0}
+#sheet .in.gcin>.gcwrap{flex-shrink:1;min-height:0}
+#sheet .in div>.lbl{margin-bottom:6px}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -849,7 +852,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796070831;
+const BUILD=1796071325;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
