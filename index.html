@@ -844,7 +844,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796068047;
+const BUILD=1796068939;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1652,7 +1652,7 @@ function vWeek(){
     ${gwWarn()}${HOME()?'':gwStrip()}${upNext()}${sleepCard()}
     ${wkCard(mon)}${!HOME()&&BRIEF()&&!COACH()?(setTimeout(briefAsk,0),briefCard()):''}
     <div class="row"><div class="prog"><i style="width:${planned?Math.round(done/planned*100):0}%"></i></div><span class="small muted num"><b>${done}</b> of ${planned} done</span></div>
-    ${tray||!(GW()||API)?'':'<!--'}<div><h3 style="margin-bottom:8px">${GW()||API?'Hold a workout, then drag it onto a day':'Hold a bubble, then drag it onto a day'}</h3><div class="tray">${tray}${GW()||API?'':`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>${tray||!(GW()||API)?'':'-->'}
+    <div><h3 style="margin-bottom:8px">Hold a bubble, then drag it onto a day</h3><div class="tray">${tray}${`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>
     <div class="small muted">${isStarter?'This is a starter week to show how it works. ':''}Tap a workout in your week to see its exercises. Hold and drag it to move or reorder.</div>
     <div class="days">${rows}</div>
     <button class="btn ghost wide" data-act="act-new">+ Log an activity</button>
