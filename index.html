@@ -878,7 +878,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796073826;
+const BUILD=1796074026;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1703,7 +1703,7 @@ function vWorkouts(){
   const seg=`<div class="seg"><button class="${ui.wtab==='workouts'?'on':''}" data-act="wtab" data-t="workouts">My workouts</button><button class="${ui.wtab==='library'?'on':''}" data-act="wtab" data-t="library">Exercise library</button></div>`;
   if(ui.wtab==='library')return seg+vLibrary();
   const stHint=S.main.order.some(id=>/^st-/.test(id)&&W(id))&&!S.main.settings.stHintOff?`<div class="card sthint"><b>✏️ These are starter workouts. Make them yours.</b><p class="small">Tap <b>Edit</b> on any workout to swap exercises, change sets and reps, rename it or delete it. Or make your own from scratch with <b>+ Create a new workout</b> at the bottom.</p><button class="small muted" data-act="sthint-off">Got it</button></div>`:'';
-  return seg+stHint+`<button class="btn ghost wide" data-act="quick">⚡ Quick workout, add exercises as you go</button>`+S.main.order.filter(W).map(id=>{const w=W(id);
+  return seg+stHint+`<button class="btn ghost wide" data-act="quick">⚡ Quick workout, add exercises as you go</button><button class="btn ghost wide" data-act="act-new" style="margin-top:-4px">➕ Log an activity (Pilates, pickleball, anything)</button>`+S.main.order.filter(W).map(id=>{const w=W(id);
     const cnt=n=>n+' exercise'+(n===1?'':'s');
     const body=w.cls&&!w.vars.some(v=>v.items.length)?'':w.vars.length>1?`<div class="ochips">${w.vars.map((v,i)=>`<button class="ochip" data-act="open" data-w="${id}" data-v="${i}"><b>Option ${i+1}</b><span>${cnt(v.items.length)}</span></button>`).join('')}</div>`:`<div class="small muted" style="margin-top:8px">${cnt(w.vars[0].items.length)}</div>`;
     return `<div class="card wk" style="--c:var(--w${w.c})"><button class="wk-h" data-act="open" data-w="${id}"><div><div class="ex-n">${esc(w.name)}</div><div class="small muted">${esc(w.sub||'')}${w.cls?' · '+esc(w.cls.name)+(w.cls.wts?' with upper, lower and core weights':w.cls.props?' with the props you used':''):''}</div></div><span class="chev">›</span></button>
