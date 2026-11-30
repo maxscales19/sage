@@ -776,7 +776,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796037498;
+const BUILD=1796037982;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1804,7 +1804,7 @@ function shareCards(){
       ${d.order.filter(id=>d.ws[id]).map(id=>{const w=d.ws[id],got=!!S.main.workouts[shId(u,id)],n=w.vars[0].items.length;return `<div class="shw"><div><b>${esc(w.name)}</b><div class="small muted">${esc(w.sub||'')} · ${n} exercises</div></div>${got?'<span class="small muted">Added ✓</span>':`<button class="btn ghost sm" data-act="share-add" data-u="${u}" data-w="${esc(id)}">Add</button>`}</div>`}).join('')}</div>`}).join('');
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
-const CH={from:'2026-12-01',to:'2026-12-31',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2,wk:15};
+const CH={from:'2026-12-01',to:'2026-12-23',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2,wk:15};
 const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan',ezra:'Ezra',will:'Will',hayley:'Hayley',rob:'Rob',bk:'BK',fiona:'Fiona'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227',ezra:'#2F6FD6',will:'#5A8F29',hayley:'#D65DB1',rob:'#8A6A4A',bk:'#4B4B9E',fiona:'#E07A3C'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
@@ -1987,7 +1987,7 @@ const chIdx=(ds,from)=>Math.round((new Date(ds+'T12:00:00')-new Date(from+'T12:0
 function vChal(){
   const demo=chDemoOn(),rows=chalRows(),today=chToday(),pre=today<CH.from,done=today>CH.to;
   const inn=rows.filter(r=>!r.out),me=inn.find(r=>r.me),mi=inn.indexOf(me),lead=inn[0],any=lead&&lead.p>0,mx=Math.max(1,lead?lead.p:1);
-  const dayN=Math.min(31,chIdx(today,CH.from)+1);
+  const dayN=Math.min(23,chIdx(today,CH.from)+1);
   /* yesterday's order, to show who moved up or down */
   const yest=inn.map(r=>({u:r.u,p:r.p-(r.d.length>=dayN?r.d[dayN-1]||0:0)})).sort((a,c)=>c.p-a.p).map(x=>x.u);
   let head,sub;
@@ -2019,7 +2019,7 @@ function vChal(){
     <div class="chtot"><span></span><small>Workouts</small><small>10k+ days</small><small>Steps</small>
     ${inn.map(r=>{const t=tot(r);return `<b>${chAva(r.u,'sm')}${r.me?'You':CHN[r.u]}</b><em class="num">${t.w}</em><em class="num">${t.big}</em><em class="num">${chK1(t.st)}</em>`}).join('')}</div></div>`;
   return `${demo?'<button class="chdemo" data-act="chal-demo">Preview with made-up scores for 12 December. Tap for the real board.</button>':''}
-    <div class="chhero"><small>${pre?'December challenge':'December challenge · Day '+dayN+' of 31'}</small><h2>${head}</h2><p>${sub}</p>
+    <div class="chhero"><small>${pre?'December challenge':'December challenge · Day '+dayN+' of 23'}</small><h2>${head}</h2><p>${sub}</p>
       ${chIn()?'':'<button class="btn wide chjoin" data-act="chal-join">Join the challenge</button>'}</div>
     ${API&&CHN[chMe()]?gcCard():''}
     <div class="card lb"><div class="row between" style="margin-bottom:4px"><h3>Leaderboard</h3><button class="small muted" data-act="chal-how">How to score ›</button></div>${board}</div>
@@ -2049,7 +2049,7 @@ function chalHow(){
     <p class="small muted hwn">Steps come in from your phone or watch by themselves, and count even on days you don't work out. Walks and golf score through their steps.</p>
     <h3 class="hwh">Bonus</h3><div class="hwb">
       ${row('7 days in a row of 10,000+ steps','+'+CH.wk,'Then it starts again, so you can get it every week.')}</div>
-    <p class="small muted hwn">Same points for everyone. Most points on 31 December wins.</p>
+    <p class="small muted hwn">Same points for everyone. Most points at midnight on 23 December wins.</p>
     <button class="btn wide" style="margin-top:14px" data-act="close">Done</button>`);
 }
 /* ---------- past workouts ---------- */
