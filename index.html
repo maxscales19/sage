@@ -832,6 +832,7 @@ input,select,textarea{font-size:16px}
 #sheet .in>*{flex-shrink:0}
 #sheet .in.gcin>.gcwrap{flex-shrink:1;min-height:0}
 #sheet .in div>.lbl{margin-bottom:6px}
+#sheet .in.gcin{height:calc(100dvh - 56px - env(safe-area-inset-top))}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -852,7 +853,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796071325;
+const BUILD=1796071626;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2025,11 +2026,15 @@ function gcAgo(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'now'
 function gcCard(){const n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><div class="row" style="gap:10px"><span class="gcic">💬</span><h3>Group chat</h3></div>${n?`<span class="gcbadge">${n>99?'99+':n}</span>`:'<span class="small muted">Open ›</span>'}</div></button>`}
 function gcReBar(){const r=$('#gcre');if(!r)return;if(!gcRe){r.hidden=true;r.innerHTML='';return}r.hidden=false;r.innerHTML=`<span>↩︎ Replying to <b>${gcRe.u==='host'?HOST_NM:gcRe.u===chMe()?'yourself':esc(CHN[gcRe.u]||gcRe.u)}</b>: ${esc(gcRe.t)}</span><button data-act="gc-reply-x" aria-label="Cancel reply">✕</button>`}
-function gcFit(){const inn=$('#sheet .in.gcin');if(!inn){window.visualViewport&&visualViewport.removeEventListener('resize',gcFit);return}
-  const vv=window.visualViewport,h=vv?vv.height:innerHeight;inn.style.height=Math.round(h-(vv&&vv.height<innerHeight-100?8:40))+'px';
-  const sh=$('#sheet');if(sh&&vv)sh.style.height=Math.round(vv.height+vv.offsetTop)+'px';
+function gcFit(){const inn=$('#sheet .in.gcin'),vv=window.visualViewport,sh=$('#sheet');
+  if(!inn){if(vv){vv.removeEventListener('resize',gcFit);vv.removeEventListener('scroll',gcFit)}return}
+  const kb=vv&&vv.height<innerHeight-120;
+  if(kb){sh.style.top=Math.round(vv.offsetTop)+'px';sh.style.bottom='auto';sh.style.height=Math.round(vv.height)+'px';inn.style.height=Math.round(vv.height-8)+'px'}
+  else{sh.style.top='';sh.style.bottom='';sh.style.height='';inn.style.height=''}
   const b=$('#gcbox');if(b&&document.activeElement&&document.activeElement.id==='gcin')b.scrollTop=b.scrollHeight;
-  if(vv){vv.removeEventListener('resize',gcFit);vv.addEventListener('resize',gcFit)}}
+  if(vv){vv.removeEventListener('resize',gcFit);vv.addEventListener('resize',gcFit);vv.removeEventListener('scroll',gcFit);vv.addEventListener('scroll',gcFit)}}
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
   sheet(`<div class="gcwrap"><div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
@@ -2990,7 +2995,7 @@ function vProgress(){
 
 /* ---------- sheets / toast / pickers ---------- */
 function sheet(html){$('#sheet').innerHTML=`<div class="in" role="dialog" aria-modal="true">${html}</div>`;$('#sheet').classList.add('on')}
-function closeSheet(){gcPopX();$('#sheet').classList.remove('on');$('#sheet').innerHTML='';ui.pick=null;$('#sheet').style.height='';window.visualViewport&&visualViewport.removeEventListener('resize',gcFit)}
+function closeSheet(){gcPopX();$('#sheet').classList.remove('on');$('#sheet').innerHTML='';ui.pick=null;{const q=$('#sheet');q.style.height='';q.style.top='';q.style.bottom=''}if(window.visualViewport){visualViewport.removeEventListener('resize',gcFit);visualViewport.removeEventListener('scroll',gcFit)}}
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 function restSheet(cur,attrs){sheet(`<h2>Rest between sets</h2><div class="opts">${RESTS.map(v=>`<button class="opt ${v===cur?'on':''}" data-act="rest-set" data-v="${v}" ${attrs}>${restLabel(v)}</button>`).join('')}</div><button class="btn quiet" data-act="close">Cancel</button>`)}
 function openPicker(mode,arg,title){
