@@ -848,6 +848,8 @@ input,select,textarea{font-size:16px}
 .hostc.mini{display:flex;align-items:center;min-height:56px;padding:8px 14px}
 .hostc.mini>.row{width:100%}
 .hostc.mini .chav{margin:0}
+.gcf{align-items:flex-end}
+#gcin{resize:none;height:46px;min-height:46px;max-height:128px;padding:12px 14px;line-height:1.3;overflow-y:auto;font-family:inherit;display:block}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -868,7 +870,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796072386;
+const BUILD=1796073291;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2065,19 +2067,23 @@ function gcFit(){const inn=$('#sheet .in.gcin'),vv=window.visualViewport,sh=$('#
   else{sh.style.top='';sh.style.bottom='';sh.style.height='';inn.style.height=''}
   const b=$('#gcbox');if(b&&document.activeElement&&document.activeElement.id==='gcin')b.scrollTop=b.scrollHeight;
   if(vv){vv.removeEventListener('resize',gcFit);vv.addEventListener('resize',gcFit);vv.removeEventListener('scroll',gcFit);vv.addEventListener('scroll',gcFit)}}
+/* the message box grows with what you type, up to about 5 lines; return sends */
+function gcGrow(){const t=$('#gcin');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,128)+'px'}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='gcin')gcGrow()});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='gcin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const f=$('#gcf');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
   sheet(`<div class="gcwrap"><div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
-    ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
+    ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><textarea class="txt" id="gcin" maxlength="300" rows="1" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"></textarea><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
   const inn=$('#sheet .in');if(inn)inn.classList.add('gcin');gcFit();
   const b=$('#gcbox'),nl=b.querySelector('.gcnewl');if(nl)b.scrollTop=Math.max(0,nl.offsetTop-80);else b.scrollTop=b.scrollHeight;gcRead();gcFetch();
   clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},4000);
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='gcf')return;e.preventDefault();
-  const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';inp.focus();
+  const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';gcGrow();inp.focus();
   const m={t,ts:Date.now()};if(gcRe)m.re={u:gcRe.u,ts:gcRe.ts,t:gcRe.t};gcRe=null;gcReBar();gcPend.push(m);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;gcSend(m);
 });
 async function gcSend(m){
@@ -2210,7 +2216,7 @@ function chWhoActs(r){const ws=r.ws||{},ks=Object.keys(ws).sort((a,b)=>ws[b]-ws[
 function chalWho(u){
   if(u===chMe()&&chIn()){chalLook();return}const r=chalRows().find(x=>x.u===u);if(!r||r.out)return;const big=r.s10+r.s15+r.s20,best=Math.max(0,...r.d);
   sheet(`<div style="text-align:center">${chAva(u,'big')}<h2 style="margin-top:8px">${r.me?'You':CHN[u]}</h2><p class="muted num">${r.p} points</p></div>
-    <div class="chst"><span><b class="num">${r.w}</b><small>workouts</small></span><span><b class="num">${big}</b><small>10k+ days</small></span><span><b class="num">${r.s20}</b><small>20k days</small></span><span><b class="num">${best}</b><small>best day</small></span></div>
+    <div class="chst"><span><b class="num">${r.w}</b><small>workouts</small></span><span><b class="num">${big}</b><small>10k+ days</small></span><span><b class="num">${(((r.sd||[])[chIdx(chToday(),CHS)]||0)*100).toLocaleString()}</b><small>steps today</small></span><span><b class="num">${best}</b><small>best day</small></span></div>
     ${chWhoActs(r)}
     ${r.me?'':`<p class="small muted" style="text-align:center;margin-top:14px">Send ${CHN[u]} something</p><div class="chee" style="justify-content:center;margin-top:6px">${CHE.map(x=>`<button data-act="chal-cheer" data-u="${u}" data-e="${x}" aria-label="Send ${x}">${x}</button>`).join('')}</div>`}
     <button class="btn wide" style="margin-top:16px" data-act="close">Done</button>`);
