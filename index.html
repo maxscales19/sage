@@ -738,6 +738,10 @@ input,select,textarea{font-size:16px}
 .gcf{display:flex;gap:8px;align-items:center}
 .gcf .txt{flex:1;margin:0}
 .lbout{display:flex;justify-content:space-between;width:100%;padding:14px 2px 4px;border-top:1px solid var(--line);margin-top:6px;color:var(--muted);font-size:14px;background:none}
+.actg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.actg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:var(--surface2);font-size:12px;font-weight:600;color:var(--ink);line-height:1.15;text-align:center}
+.actg button span{font-size:24px;line-height:1}
+.actg button.on{background:var(--accent);color:var(--bg)}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -758,7 +762,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796032908;
+const BUILD=1796034634;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -964,7 +968,7 @@ const vName=(wid,v)=>{const w=W(wid);if(!w)return 'Workout';return w.name+(w.var
 function nextVar(wid){const w=W(wid);if(!w||w.vars.length<2)return 0;for(let i=S.sessions.length-1;i>=0;i--)if(S.sessions[i].workoutId===wid)return ((S.sessions[i].v||0)+1)%w.vars.length;return 0}
 const LV=()=>S.main.settings.levels!==false,HOME=()=>!!S.main.settings.home;
 const ui={tab:S.main.settings.home?'today':'week',weekOff:0,screen:null,exSel:null,wtab:'workouts',pick:null,act:null,steps:null};
-const ACTS=['Treadmill','Walk','Run','Bike ride','Stair climber','Rowing','Swim','Pickleball','Padel','Tennis','Golf','Team sport','Other'];
+const ACTI={'Gym':'🏋️','Pilates':'🤸','Yoga':'🧘','Class':'💪','Run':'🏃','Walk':'🚶','Bike ride':'🚴','Swim':'🏊','Pickleball':'🏓','Padel':'🥎','Tennis':'🎾','Golf':'⛳','Team sport':'⚽','Hike':'🥾','Surf':'🏄','Boxing':'🥊','Treadmill':'👟','Stair climber':'🪜','Rowing':'🚣','Other':'➕'},ACTS=Object.keys(ACTI);
 function ratioInfo(skipId,hs,hkm){let s=hs>0&&hkm>0?hs:0,k=s?hkm:0,n=s?1:0;(S.main.acts||[]).forEach(a=>{if(a.type==='Steps'&&a.id!==skipId&&a.hs>0&&a.hkm>0){s+=a.hs;k+=a.hkm;n++}});return n?{r:Math.min(2200,Math.max(800,s/k)),n}:{r:1300,n:0}}
 const AV=a=>{if(a.type!=='Steps')return a;const est=Math.round((a.tkm||0)*ratioInfo().r);return {...a,steps:(a.hs||0)+est,km:Math.round(((a.hkm||0)+(a.tkm||0))*100)/100,mins:0,est}};
 const acts=()=>(S.main.acts||[]).map(AV);
@@ -1547,10 +1551,10 @@ function vWeek(){
     ${gwWarn()}${HOME()?'':gwStrip()}${upNext()}${sleepCard()}
     ${wkCard(mon)}${!HOME()&&BRIEF()&&!COACH()?(setTimeout(briefAsk,0),briefCard()):''}
     <div class="row"><div class="prog"><i style="width:${planned?Math.round(done/planned*100):0}%"></i></div><span class="small muted num"><b>${done}</b> of ${planned} done</span></div>
-    <div><h3 style="margin-bottom:8px">${GW()?'Hold a workout, then drag it onto a day':'Hold a bubble, then drag it onto a day'}</h3><div class="tray">${tray}${GW()?'':`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>
+    ${tray||!(GW()||API)?'':'<!--'}<div><h3 style="margin-bottom:8px">${GW()||API?'Hold a workout, then drag it onto a day':'Hold a bubble, then drag it onto a day'}</h3><div class="tray">${tray}${GW()||API?'':`<button class="chip" style="--c:var(--ws)" data-drag="steps" data-label="Steps" data-c="s" data-act="tray-steps">${ICON.drag}<span>Steps</span></button>`}</div></div>${tray||!(GW()||API)?'':'-->'}
     <div class="small muted">${isStarter?'This is a starter week to show how it works. ':''}Tap a workout in your week to see its exercises. Hold and drag it to move or reorder.</div>
     <div class="days">${rows}</div>
-    <button class="btn ghost wide" data-act="act-new">+ Log cardio or steps</button>
+    <button class="btn ghost wide" data-act="act-new">+ Log an activity</button>
     <div class="row" style="justify-content:center;flex-wrap:wrap">
       <button class="btn quiet sm" data-act="hist-open">Past workouts</button>
       <button class="btn quiet sm" data-act="copy-last">Copy last week</button>
@@ -3179,7 +3183,7 @@ document.addEventListener('click',e=>{
     case 'tab':if(sc&&sc.wk&&dropEmpty(sc.wk))saveMain();if(d.tab==='physio'){d.tab='workouts';ui.wtab='physio'}ui.tab=d.tab;ui.moved=true;if(d.tab==='week'&&d.now)ui.weekOff=0;ui.screen=null;render();$('#main').scrollTop=0;if(d.tab==='chal')chalSync(true);if(d.tab==='workouts')shareSync();break;
     case 'week':ui.weekOff=d.d==='0'?0:ui.weekOff+Number(d.d);render();break;
     case 'tray':sheet(`<h2>Add ${esc(W(d.w).name)} to</h2><div class="opts">${DAYS.map((n,i)=>`<button class="opt" data-act="add-pick" data-day="${i}" data-w="${d.w}">${n}</button>`).join('')}</div><p class="small muted">Tip: you can also drag it straight onto a day.</p><button class="btn quiet" data-act="close">Cancel</button>`);break;
-    case 'day-add':sheet(`<h2>${DAYS[d.day]}</h2><div class="opts" style="grid-template-columns:1fr">${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="add-pick" data-day="${d.day}" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn ghost wide" data-act="act-new" data-day="${d.day}">Log cardio or steps</button><button class="btn quiet" data-act="close">Cancel</button>`);break;
+    case 'day-add':sheet(`<h2>${DAYS[d.day]}</h2><div class="opts" style="grid-template-columns:1fr">${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="add-pick" data-day="${d.day}" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn ghost wide" data-act="act-new" data-day="${d.day}">Log an activity (Pilates, pickleball, anything)</button><button class="btn quiet" data-act="close">Cancel</button>`);break;
     case 'add-pick':closeSheet();addEntry(d.day,d.w);break;
     case 'opt-pick':{const o=ui.addOpt;ui.addOpt=null;closeSheet();if(o)addEntry(o.day,o.w,o.idx,+d.v);break}
     case 'entry':{const en=(planFor(curKey())[d.day]||[]).find(x=>x.id===d.id);if(!en||!W(en.w))break;
@@ -3285,18 +3289,20 @@ document.addEventListener('click',e=>{
       if(ex&&ex.type==='Steps'){openSteps(ex.date);break}
       const mon=addDays(mondayOf(new Date()),ui.weekOff*7),td=iso(new Date());
       const date=ex?ex.date:d.day!=null?iso(addDays(mon,+d.day)):(ui.weekOff===0?td:iso(mon));
-      ui.act={id:ex?ex.id:null,type:ex?ex.type:'Treadmill'};
+      const known=!ex||ACTS.indexOf(ex.type)>=0;ui.act={id:ex?ex.id:null,type:ex?(known?ex.type:'Other'):'',name:ex&&!known?ex.type:''};
       const days=[];for(let i=0;i<7;i++)days.push(iso(addDays(mon,i)));if(!days.includes(date))days.unshift(date);if(!days.includes(td))days.push(td);
-      sheet(`<h2>${ex?'Edit activity':'Log cardio or steps'}</h2><div class="gch" id="actt" style="flex-wrap:wrap;overflow:visible">${ACTS.map(t=>`<button class="${t===ui.act.type?'on':''}" data-act="act-type" data-t="${t}">${t}</button>`).join('')}</div>
+      sheet(`<h2>${ex?'Edit activity':'Log an activity'}</h2><div class="actg" id="actt">${ACTS.map(t=>`<button class="${t===ui.act.type?'on':''}" data-act="act-type" data-t="${t}"><span>${ACTI[t]}</span>${t}</button>`).join('')}</div>
+        <div id="ac-other" ${ui.act.type==='Other'?'':'hidden'}><label class="lbl" for="ac-name">What was it?</label><input class="txt" id="ac-name" maxlength="30" autocomplete="off" value="${esc(ui.act.name)}" placeholder="e.g. Spin class, Netball"></div>
         <label class="lbl" for="ac-date">Day</label><select id="ac-date">${days.map(x=>`<option value="${x}" ${x===date?'selected':''}>${DAYS[(parseIso(x).getDay()+6)%7]} ${nice(x)}${x===td?' (today)':''}</option>`).join('')}</select>
         <div class="row" style="align-items:flex-end"><div style="flex:1"><label class="lbl" for="ac-mins" style="margin-bottom:6px">Minutes</label><input class="txt" id="ac-mins" inputmode="numeric" value="${ex&&ex.mins?ex.mins:''}" placeholder="30"></div>
         <div style="flex:1"><label class="lbl" for="ac-km" style="margin-bottom:6px">Distance, km</label><input class="txt" id="ac-km" inputmode="decimal" value="${ex&&ex.km?ex.km:''}" placeholder="optional"></div></div>
-        <label class="lbl" for="ac-steps">Steps</label><input class="txt" id="ac-steps" inputmode="numeric" value="${ex&&ex.steps?ex.steps:''}" placeholder="optional, e.g. 8500">
-        <p class="small muted">Fill in whichever you have. For your daily step count, drag Steps onto the day instead. Treadmill km you enter there should not be entered here as well.</p>
+        <input type="hidden" id="ac-steps" value="${ex&&ex.steps?ex.steps:''}">
+        <p class="small muted">Your daily steps come in by themselves, so you don't need to add them here.</p>
         <button class="btn wide" data-act="act-save">Save</button>${ex?`<button class="btn danger" data-act="act-del">Delete</button>`:''}<button class="btn quiet" data-act="close">Cancel</button>`);break}
-    case 'act-type':ui.act.type=d.t;document.querySelectorAll('#actt button').forEach(x=>x.classList.toggle('on',x.dataset.t===d.t));break;
-    case 'act-save':{const a={id:ui.act.id||uid('a'),type:ui.act.type,date:$('#ac-date').value,mins:Math.round(num($('#ac-mins').value)),km:num($('#ac-km').value),steps:Math.round(num(String($('#ac-steps').value).replace(/[ ,]/g,'')))};
-      if(!a.mins&&!a.km&&!a.steps){toast('Add minutes, distance or steps');break}
+    case 'act-type':ui.act.type=d.t;document.querySelectorAll('#actt button').forEach(x=>x.classList.toggle('on',x.dataset.t===d.t));{const o=$('#ac-other');if(o){o.hidden=d.t!=='Other';if(d.t==='Other')$('#ac-name').focus()}}break;
+    case 'act-save':{if(!ui.act.type){toast('Pick what you did');break}const nmO=ui.act.type==='Other'?String(($('#ac-name')||{}).value||'').trim().slice(0,30):'';if(ui.act.type==='Other'&&!nmO){toast('Type what it was');break}
+      const a={id:ui.act.id||uid('a'),type:nmO||ui.act.type,date:$('#ac-date').value,mins:Math.round(num($('#ac-mins').value)),km:num($('#ac-km').value),steps:Math.round(num(String($('#ac-steps').value).replace(/[ ,]/g,'')))};
+      if(!a.mins&&!a.km&&!a.steps){toast('Add how many minutes');break}
       const before=snap();S.main.acts=(S.main.acts||[]).filter(x=>x.id!==a.id);S.main.acts.push(a);S.main.acts.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);closeSheet();saveMain();render();{const g=gained(before);if(markSeen())saveMain();if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">Logged</span></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}else toast('Logged')}break}
     case 'act-del':S.main.acts=(S.main.acts||[]).filter(x=>x.id!==ui.act.id);closeSheet();saveMain();render();break;
     case 'badge':{const cc=calc(),bb=badges(cc).find(x=>x.id===d.id);if(!bb)break;
