@@ -844,7 +844,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796039578;
+const BUILD=1796040481;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2145,7 +2145,7 @@ function vChal(){
     ${inn.map(r=>{const t=tot(r);return `<b>${chAva(r.u,'sm')}${r.me?'You':CHN[r.u]}</b><em class="num">${t.w}</em><em class="num">${t.big}</em><em class="num">${chK1(t.st)}</em>`}).join('')}</div></div>`;
   return `${demo?'<button class="chdemo" data-act="chal-demo">Preview with made-up scores for 12 December. Tap for the real board.</button>':''}
     <div class="chhero"><small>${pre?'December challenge':'December challenge · Day '+dayN+' of 23'}</small><h2>${head}</h2><p>${sub}</p>
-      ${chIn()?'':'<button class="btn wide chjoin" data-act="chal-join">Join the challenge</button>'}</div>
+      ${chIn()||done?'':'<button class="btn wide chjoin" data-act="chal-join">Join the challenge</button>'}</div>
     ${API&&CHN[chMe()]?gcCard():''}
     <div class="card lb"><div class="row between" style="margin-bottom:4px"><h3>Leaderboard</h3><button class="small muted" data-act="chal-how">How to score ›</button></div>${board}</div>
     ${chIn()?'<button class="btn ghost wide" data-act="chal-look">Pick my colour and character</button>':''}
