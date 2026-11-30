@@ -740,7 +740,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796026730;
+const BUILD=1796027392;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -961,7 +961,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={mac:{v:2,name:'Mac',seed:'blank',briefOnly:true},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},declan:{v:1,name:'Declan',seed:'blank'},test:{v:1,name:'Test',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={mac:{v:2,name:'Mac',seed:'blank',briefOnly:true},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},declan:{v:1,name:'Declan',seed:'blank'},ezra:{v:1,name:'Ezra',seed:'blank'},will:{v:1,name:'Will',seed:'blank'},haley:{v:1,name:'Haley',seed:'blank'},rob:{v:1,name:'Rob',seed:'blank'},test:{v:1,name:'Test',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1747,7 +1747,7 @@ function shareCards(){
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
 const CH={from:'2026-12-01',to:'2026-12-31',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2};
-const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227'},chMe=()=>apiUser||'alex';
+const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan',ezra:'Ezra',will:'Will',haley:'Haley',rob:'Rob'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227',ezra:'#2F6FD6',will:'#5A8F29',haley:'#D65DB1',rob:'#8A6A4A'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
