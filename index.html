@@ -801,6 +801,28 @@ input,select,textarea{font-size:16px}
 .gcic{font-size:20px}
 .gcc .gcbadge{min-width:26px;height:26px;border-radius:13px;font-size:14px}
 .chav.gazza{font-size:15px;box-shadow:0 0 0 2px #F5D76E inset}
+/* chat v4: hold to react, swipe to reply */
+.gcm p{-webkit-touch-callout:none;touch-action:pan-y;transition:transform .15s}
+.gcm p.press{transform:scale(.96)}
+.gcm>div{position:relative;transition:transform .18s ease-out}
+.gcm>div.swipe{transition:none}
+.gcm>div.swipe::before{content:'↩︎';position:absolute;left:-30px;top:50%;transform:translateY(-50%) scale(.6);opacity:.3;font-size:18px;transition:transform .12s,opacity .12s}
+.gcm>div.go::before{transform:translateY(-50%) scale(1);opacity:1}
+.gcm.same>div.swipe::before,.gcm.me>div.swipe::before{left:-26px}
+.gcr span{cursor:pointer}
+#gcpop{position:fixed;inset:0;z-index:80}
+.gcpbg{position:absolute;inset:0;background:rgba(10,18,14,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fi .15s}
+.gcpclone{position:absolute;margin:0;padding:10px 14px;border-radius:18px;background:var(--surface2);font-size:16px;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none;pointer-events:none;width:max-content!important;max-width:78vw}
+.gcpclone.me{background:var(--accent);color:#fff}
+.gcpclone.host{background:#FBF0C4}
+.gcpbar{position:absolute;display:flex;gap:2px;background:var(--surface);border-radius:28px;padding:6px 8px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:pop .18s ease-out}
+.gcpbar button{font-size:28px;background:none;padding:2px 5px;border-radius:50%;line-height:1}
+.gcpbar button.on{background:var(--surface2)}
+.gcpmenu{position:absolute;min-width:180px;background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:pop .18s ease-out}
+.gcpmenu button{display:flex;justify-content:space-between;width:100%;padding:13px 16px;font-size:16px;background:none;text-align:left;color:var(--ink)}
+.gcpmenu button+button{border-top:1px solid var(--line)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes fi{from{opacity:0}to{opacity:1}}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -821,7 +843,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796038812;
+const BUILD=1796039104;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1978,10 +2000,9 @@ function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted g
     const same=prev&&prev.u===m.u&&m.ts-prev.ts<300000&&iso(new Date(prev.ts))===iso(new Date(m.ts))&&!(gcDiv&&!divDone);
     const nm=host?HOST_NM+' 🎙️':CHN[m.u],av=host?HOST_AV():chAva(m.u,'sm');
     const k=gcKey(m),rs=R[k]||[],grp={};rs.forEach(r=>{grp[r.e]=grp[r.e]||{n:0,me:0,who:[]};grp[r.e].n++;if(r.me)grp[r.e].me=1;grp[r.e].who.push(r.me?'You':CHN[r.u]||r.u)});
-    const chips=Object.keys(grp).length?`<div class="gcr">${Object.keys(grp).map(e=>`<span class="${grp[e].me?'me':''}" title="${esc(grp[e].who.join(', '))}">${e}${grp[e].n>1?' '+grp[e].n:''}</span>`).join('')}</div>`:'';
+    const chips=Object.keys(grp).length?`<div class="gcr">${Object.keys(grp).map(e=>`<span class="${grp[e].me?'me':''}" data-act="gc-react" data-k="${k}" data-e="${e}" title="${esc(grp[e].who.join(', '))}">${e}${grp[e].n>1?' '+grp[e].n:''}</span>`).join('')}</div>`:'';
     const q=m.re?`<span class="gcq"><b>${m.re.u==='host'?HOST_NM:m.re.u===chMe()?'You':esc(CHN[m.re.u]||m.re.u)}</b> ${esc(m.re.t||'')}</span>`:'';
-    const sel=gcSel===k&&!m.pend?`<div class="gcbar">${GC_E.map(e=>`<button data-act="gc-react" data-k="${k}" data-e="${e}">${e}</button>`).join('')}<button class="gcrp" data-act="gc-reply" data-k="${k}">↩︎ Reply</button></div>`:'';
-    out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-act="gc-sel" data-k="${k}"`}>${q}${esc(m.t)}</p>${chips}${sel}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
+    out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-k="${k}"`}>${q}${esc(m.t)}</p>${chips}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
   return out}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
@@ -2015,8 +2036,32 @@ async function gcSend(m){
   catch(x){m.fail=1}
   gcPaint();
 }
+
+/* WhatsApp/Instagram style: hold a message to react, swipe it right to reply, double-tap for a heart */
+function gcStartReply(k){const m=gcFind(k);if(!m)return;gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcReBar();const i=$('#gcin');if(i)i.focus()}
+function gcPopX(){const o=$('#gcpop');if(o)o.remove()}
+function gcPop(k,p){gcPopX();const m=gcFind(k);if(!m)return;const r=p.getBoundingClientRect(),me=m.u===chMe(),R=gcReacts(),mine=((R[k]||[]).find(x=>x.me)||{}).e;
+  const o=document.createElement('div');o.id='gcpop';
+  const up=r.top>150,barY=up?r.top-62:r.bottom+10,menuY=up?r.bottom+10:r.bottom+70;
+  o.innerHTML=`<div class="gcpbg" data-act="gc-pop-x"></div>
+    <div class="gcpclone ${me?'me':''} ${m.u==='host'?'host':''}" style="top:${r.top}px;left:${r.left}px;width:${r.width}px">${p.innerHTML}</div>
+    <div class="gcpbar" style="top:${barY}px;${me?'right:12px':'left:12px'}">${GC_E.map(e=>`<button class="${mine===e?'on':''}" data-act="gc-react" data-k="${k}" data-e="${e}">${e}</button>`).join('')}</div>
+    <div class="gcpmenu" style="top:${Math.min(menuY,innerHeight-110)}px;${me?'right:12px':'left:12px'}"><button data-act="gc-reply" data-k="${k}">Reply<span>↩︎</span></button><button data-act="gc-copy" data-k="${k}">Copy<span>⧉</span></button></div>`;
+  document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+let gcT=null,gcLastTap={k:'',t:0};
+document.addEventListener('pointerdown',e=>{const p=e.target.closest&&e.target.closest('#gcbox .gcm p[data-k]');if(!p)return;
+  const t={p,k:p.dataset.k,x:e.clientX,y:e.clientY,dx:0,sw:false,held:false};gcT=t;t.tm=setTimeout(()=>{if(gcT===t&&!t.sw){t.held=true;p.classList.remove('press');gcPop(t.k,p)}},430);p.classList.add('press')});
+document.addEventListener('pointermove',e=>{const t=gcT;if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
+  if(!t.sw&&Math.abs(dy)>10){clearTimeout(t.tm);t.p.classList.remove('press');gcT=null;return}
+  if(!t.held&&(t.sw||dx>10&&dx>Math.abs(dy))){t.sw=true;clearTimeout(t.tm);t.p.classList.remove('press');t.dx=Math.max(0,Math.min(dx,80));const g=t.p.parentNode;g.style.transform=`translateX(${t.dx}px)`;g.classList.add('swipe');g.classList.toggle('go',t.dx>55)}});
+function gcEnd(cancel){const t=gcT;if(!t)return;gcT=null;clearTimeout(t.tm);t.p.classList.remove('press');const g=t.p.parentNode;
+  if(t.sw){g.style.transform='';g.classList.remove('swipe','go');if(!cancel&&t.dx>55){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}gcStartReply(t.k)}return}
+  if(t.held||cancel)return;const now=Date.now();if(gcLastTap.k===t.k&&now-gcLastTap.t<320){gcLastTap={k:'',t:0};const R=gcReacts(),mine=((R[t.k]||[]).find(x=>x.me)||{}).e;if(mine!=='❤️')gcReact(t.k,'❤️')}else gcLastTap={k:t.k,t:now}}
+document.addEventListener('pointerup',()=>gcEnd(false));
+document.addEventListener('pointercancel',()=>gcEnd(true));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#gcbox .gcm p, #gcpop'))e.preventDefault()});
 function gcFind(k){return gcAll().find(m=>gcKey(m)===k)}
-async function gcReact(k,e){const R=gcReacts(),cur=(R[k]||[]).find(r=>r.me),ne=cur&&cur.e===e?'':e;gcMyR[k]=ne;gcSel=null;gcPaint();
+async function gcReact(k,e){gcPopX();const R=gcReacts(),cur=(R[k]||[]).find(r=>r.me),ne=cur&&cur.e===e?'':e;gcMyR[k]=ne;gcSel=null;gcPaint();
   try{await api({op:'chatreact',k,e:ne})}catch(x){toast('That reaction did not send.')}}
 function chalCheer(to,e){closeSheet();if(chDemoOn()){toast('Sent '+e+' to '+CHN[to]);return}chK.push({to,e,at:Date.now()});chK=chK.slice(-6);try{localStorage.setItem('sage-cheers',JSON.stringify(chK))}catch(x){}toast('Sent '+e+' to '+CHN[to]);chalSync()}
 const chDemoOn=()=>false; /* the made-up preview is retired; the real board is the only board */
@@ -2923,7 +2968,7 @@ function vProgress(){
 
 /* ---------- sheets / toast / pickers ---------- */
 function sheet(html){$('#sheet').innerHTML=`<div class="in" role="dialog" aria-modal="true">${html}</div>`;$('#sheet').classList.add('on')}
-function closeSheet(){$('#sheet').classList.remove('on');$('#sheet').innerHTML='';ui.pick=null;$('#sheet').style.height='';window.visualViewport&&visualViewport.removeEventListener('resize',gcFit)}
+function closeSheet(){gcPopX();$('#sheet').classList.remove('on');$('#sheet').innerHTML='';ui.pick=null;$('#sheet').style.height='';window.visualViewport&&visualViewport.removeEventListener('resize',gcFit)}
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 function restSheet(cur,attrs){sheet(`<h2>Rest between sets</h2><div class="opts">${RESTS.map(v=>`<button class="opt ${v===cur?'on':''}" data-act="rest-set" data-v="${v}" ${attrs}>${restLabel(v)}</button>`).join('')}</div><button class="btn quiet" data-act="close">Cancel</button>`)}
 function openPicker(mode,arg,title){
@@ -3296,9 +3341,11 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
-    case 'gc-sel':gcSel=gcSel===d.k?null:d.k;gcPaint();break;
+    case 'gc-pop-x':gcPopX();break;
+    case 'gc-copy':{const m=gcFind(d.k);gcPopX();if(m&&navigator.clipboard)navigator.clipboard.writeText(m.t).then(()=>toast('Copied'),()=>{});break}
     case 'gc-react':gcReact(d.k,d.e);break;
-    case 'gc-reply':{const m=gcFind(d.k);if(m){gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcSel=null;gcPaint();gcReBar();const i=$('#gcin');if(i)i.focus()}break}
+    case 'gc-reply':{gcPopX();gcStartReply(d.k);break}
+    case 'gc-reply-old':{const m=gcFind(d.k);if(m){gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcSel=null;gcPaint();gcReBar();const i=$('#gcin');if(i)i.focus()}break}
     case 'gc-reply-x':gcRe=null;gcReBar();break;
     case 'host-mute':S.main.settings.hostMute=!S.main.settings.hostMute;saveMain();chSent='';chalSync(true);d.el&&0;render();toast(S.main.settings.hostMute?'Gazza\'s buzzes muted. His posts still show in the chat.':'Gazza\'s buzzes on');break;
     case 'gc-retry':{const m=gcPend.find(x=>x.ts===+d.ts);if(m){gcSend(m);gcPaint()}break}
