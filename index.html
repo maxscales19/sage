@@ -757,7 +757,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796030186;
+const BUILD=1796030895;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1848,6 +1848,16 @@ async function notifOn(){
   const el=$('#ntl');if(el)el.textContent=notifLine();const b=$('#ntb');if(b&&Notification.permission!=='default')b.remove();
   if(window.Notification&&Notification.permission==='granted')toast('Notifications on');
 }
+
+const STEPS_SC='https://www.icloud.com/shortcuts/9cadddb150684c8885b459c25eb26303';
+function stepsHelp(){sheet(`<h2>Automatic steps</h2><p class="small muted" style="margin-bottom:10px">iPhone only. Takes 2 minutes, once.</p>
+  <ol class="gk"><li>Tap <b>Get the shortcut</b> below, then <b>Add Shortcut</b>. When it asks, type your first name: <b>${esc(chMe())}</b>.</li>
+  <li>In the Shortcuts app, tap <b>Sage Steps</b> once to run it. Tap <b>Allow</b> for Health.</li>
+  <li>Tap <b>Automation</b> at the bottom, then <b>+</b>, then <b>App</b>.</li>
+  <li>Choose a few apps you open every day (like Messages and Instagram). Tick <b>Is Opened</b>.</li>
+  <li>Pick <b>Run Immediately</b> and turn off <b>Notify When Run</b>. Tap <b>Next</b>.</li>
+  <li>Choose <b>Sage Steps</b>. Done. Your steps now send themselves.</li></ol>
+  <a class="btn wide" href="${STEPS_SC}" target="_blank" rel="noopener">Get the shortcut</a><button class="btn quiet wide" data-act="close">Close</button>`)}
 /* group chat for the challenge: each person keeps their own last messages; everyone reads all of them */
 let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
@@ -3139,6 +3149,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'steps-help':stepsHelp();break;
     case 'notif-on':notifOn();break;
     case 'gk-open':sheet(`<h2>${d.who?'Connect a Garmin for someone':'Connect my Garmin'}</h2>${d.who?`<label class="small muted" style="display:block;margin:6px 0 4px">Whose watch is it?</label><select id="gkwho">${Object.keys(CHN).filter(u=>u!=='max').map(u=>`<option value="${u}" ${u==='mac'?'selected':''}>${CHN[u]}</option>`).join('')}</select>`:''}<ol class="gk" ${d.who?'hidden':''}><li>On any web browser, sign in at <b>connect.garmin.com</b>.</li><li>Go to <b>Profile &amp; Account</b>, then <b>Settings</b>, then <b>Personal API Key</b>.</li><li>Tap <b>Create Key</b>, accept, choose <b>one year</b>, tap <b>Create</b>.</li><li>Copy the key and paste it here.</li></ol>
       <input id="gkkey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the Garmin key" aria-label="Garmin key">
@@ -3303,7 +3314,7 @@ document.addEventListener('click',e=>{
       ${API&&chMe()==='max'?`<div><b>Connect someone's Garmin</b><div class="small muted">Paste a key that someone in the group has given you and it links their watch to their Sage.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open" data-who="1">Connect a Garmin for someone</button></div>`:''}
       ${API&&!GW()?`<div><b>Garmin watch</b><div class="small muted">Have a Garmin? Connect it and your steps, sleep and workouts come in by themselves.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open">Connect my Garmin</button></div>`:''}
       ${API&&CHN[chMe()]?`<div><b>Notifications</b><div class="small muted" id="ntl">${notifLine()}</div>${window.Notification&&Notification.permission==='default'?'<button class="btn ghost sm" id="ntb" style="margin-top:8px" data-act="notif-on">Turn on notifications</button>':''}</div>`:''}
-      <div><b>Automatic steps</b><div class="small muted" id="drv">${driveLine()}</div><button class="btn ghost sm" style="margin-top:8px" data-act="drive-check">${API||S.main.settings.drive?'Check now':'Turn on and check'}</button></div>
+      <div><b>Automatic steps</b><div class="small muted" id="drv">${driveLine()}</div><button class="btn ghost sm" style="margin-top:8px" data-act="drive-check">${API||S.main.settings.drive?'Check now':'Turn on and check'}</button>${API&&CHN[chMe()]?' <button class="btn sm" style="margin-top:8px" data-act="steps-help">Set up automatic steps</button>':''}</div>
       ${API?'<div><b>This phone</b><div class="small muted">Signing out removes Sage’s data from this phone only. Your backup stays, and the password brings it back.</div><button class="btn ghost sm" style="margin-top:8px" data-act="signout">Sign out on this phone</button></div>':''}
       ${(PROFILES[chMe()]||{}).share||(PROFILES[chMe()]||{}).take?`<button class="btn ghost wide" data-act="pack">Add demo videos from a code</button>`:''}
       <button class="btn danger" data-act="reset">Reset everything</button><button class="btn wide" data-act="close">Done</button>`);break;
