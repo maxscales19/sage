@@ -825,6 +825,10 @@ input,select,textarea{font-size:16px}
 @keyframes fi{from{opacity:0}to{opacity:1}}
 #gcbox,#gcbox *,#gcpop,#gcpop *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
 .actl.st.zero{opacity:.55}
+.whochips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.whochips span{background:var(--surface2);border-radius:14px;padding:6px 12px;font-size:15px}
+.wholist{margin-top:10px;border-top:1px solid var(--line)}
+.wholist div{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -845,7 +849,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796069115;
+const BUILD=1796070677;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1880,16 +1884,19 @@ const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.cha
 /* 1 point per 1,000 steps, with jumps at 10k (+2), 15k (+1 more) and 20k (+2 more): 9k=9, 10k=12, 15k=18, 20k=25 */
 const chStepPts=st=>{st=Math.min(st||0,40000);return Math.floor(st/1000)+(st>=10000?2:0)+(st>=15000?1:0)+(st>=20000?2:0)};
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
+const chWatchName=t=>{t=String(t||'').toLowerCase().replace(/_/g,' ');const m=[['pilates','Pilates'],['yoga','Yoga'],['strength','Gym'],['weight','Gym'],['run','Run'],['swim','Swim'],['row','Row'],['hiit','HIIT'],['cycl','Bike'],['bik','Bike'],['elliptical','Cardio'],['stair','Cardio'],['cardio','Cardio'],['tennis','Tennis'],['padel','Padel'],['pickle','Pickleball']].find(x=>t.indexOf(x[0])>=0);return m?m[1]:t.replace(/\b\w/g,c=>c.toUpperCase())||'Workout'};
 function chalDay(ds){
-  const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0};
-  let w=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk))).length,sp=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin).length;
+  const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[]};
+  const gyms=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk))),sps=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin);
+  let w=gyms.length,sp=sps.length;o.lab=gyms.concat(sps).map(s=>s.cls?clsLabel(s.cls):'Gym');
   const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
   const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
-  const hadGym=w>0;w+=logged.length;sp+=games.length;
+  const hadGym=w>0;w+=logged.length;sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
   if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
-    if(k==='gym'){if(!hadGym)w++}else if(k==='Run'){if(!logged.length)w++}else if(k==='Walk'||/golf/.test(t)){}
-    else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60)sp++}
-    else if(!logged.length)w++});
+    const nm=chWatchName(t);
+    if(k==='gym'){if(!hadGym){w++;o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
+    else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60){sp++;o.lab.push(nm)}}
+    else if(!logged.length){w++;o.lab.push(nm)}});
   o.w=Math.min(CH.maxW,w);o.sp=Math.min(1,sp);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
   o.sb=chStepPts(o.st);
   o.pts=o.w*CH.workout+o.sp*CH.sport+o.sb;return o;
@@ -1897,7 +1904,8 @@ function chalDay(ds){
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
 function chalMine(){
   const today=iso(new Date()),o={p:0,w:0,s10:0,s15:0,s20:0,t:0,d:[],wd:[],sd:[],k:chK.slice(-6)};{const st=S.main.settings;if(st.chalC){o.c=st.chalC;o.ca=st.chalCa}if(st.chalA){o.a=st.chalA;o.aa=st.chalAa}}
-  let run=0;for(let d=new Date(CH.from+'T12:00:00');iso(d)<=CH.to&&iso(d)<=today;d=addDays(d,1)){const x=chalDay(iso(d));if(x.st>=10000){run++;if(run===7){x.pts+=CH.wk;run=0;o.wk7=(o.wk7||0)+1}}else run=0;o.d.push(x.pts);o.p+=x.pts;o.w+=x.w;if(x.st>=20000)o.s20++;else if(x.st>=15000)o.s15++;else if(x.st>=10000)o.s10++;if(iso(d)===today)o.t=x.pts}
+  let run=0;for(let d=new Date(CH.from+'T12:00:00');iso(d)<=CH.to&&iso(d)<=today;d=addDays(d,1)){const x=chalDay(iso(d));if(x.st>=10000){run++;if(run===7){x.pts+=CH.wk;run=0;o.wk7=(o.wk7||0)+1}}else run=0;o.d.push(x.pts);o.p+=x.pts;o.w+=x.w;x.lab.forEach(l=>{l=String(l).slice(0,24);o.ws=o.ws||{};o.ws[l]=(o.ws[l]||0)+1;(o.wl=o.wl||[]).push([iso(d),l])});if(x.st>=20000)o.s20++;else if(x.st>=15000)o.s15++;else if(x.st>=10000)o.s10++;if(iso(d)===today)o.t=x.pts}
+  if(o.wl)o.wl=o.wl.slice(-8);
   for(let d=new Date(CHS+'T12:00:00');iso(d)<=CH.to&&iso(d)<=today;d=addDays(d,1)){const x=chalDay(iso(d));o.wd.push(x.w);o.sd.push(Math.round(x.st/100))}
   return o;
 }
@@ -2154,10 +2162,16 @@ function vChal(){
     ${chIn()&&!demo?'<button class="btn ghost wide" data-act="chal-leave">Leave the challenge</button>':''}`;
 }
 const chK1=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,'')+'k':String(n);
+function chWhoActs(r){const ws=r.ws||{},ks=Object.keys(ws).sort((a,b)=>ws[b]-ws[a]);
+  if(!ks.length)return `<p class="small muted" style="text-align:center;margin-top:14px">${r.w?`The list of ${esc(CHN[r.u])}'s workouts shows once they open the latest Sage.`:(r.me?'You haven\'t':esc(CHN[r.u])+' hasn\'t')+' logged a workout yet.'}</p>`;
+  const nice2=ds=>{const t=iso(new Date());return ds===t?'Today':ds===iso(addDays(new Date(),-1))?'Yesterday':(d=>DAYS[(d.getDay()+6)%7].slice(0,3)+' '+d.getDate())(new Date(ds+'T12:00:00'))};
+  return `<h3 style="margin-top:16px">Workouts so far</h3><div class="whochips">${ks.map(k=>`<span><b class="num">${ws[k]}</b> ${esc(k)}</span>`).join('')}</div>
+    ${(r.wl||[]).length?`<div class="wholist">${r.wl.slice().reverse().map(x=>`<div><span>${esc(x[1])}</span><small class="muted">${nice2(x[0])}</small></div>`).join('')}</div>`:''}`}
 function chalWho(u){
   if(u===chMe()&&chIn()){chalLook();return}const r=chalRows().find(x=>x.u===u);if(!r||r.out)return;const big=r.s10+r.s15+r.s20,best=Math.max(0,...r.d);
   sheet(`<div style="text-align:center">${chAva(u,'big')}<h2 style="margin-top:8px">${r.me?'You':CHN[u]}</h2><p class="muted num">${r.p} points</p></div>
     <div class="chst"><span><b class="num">${r.w}</b><small>workouts</small></span><span><b class="num">${big}</b><small>10k+ days</small></span><span><b class="num">${r.s20}</b><small>20k days</small></span><span><b class="num">${best}</b><small>best day</small></span></div>
+    ${chWhoActs(r)}
     ${r.me?'':`<p class="small muted" style="text-align:center;margin-top:14px">Send ${CHN[u]} something</p><div class="chee" style="justify-content:center;margin-top:6px">${CHE.map(x=>`<button data-act="chal-cheer" data-u="${u}" data-e="${x}" aria-label="Send ${x}">${x}</button>`).join('')}</div>`}
     <button class="btn wide" style="margin-top:16px" data-act="close">Done</button>`);
 }
