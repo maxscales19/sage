@@ -823,6 +823,7 @@ input,select,textarea{font-size:16px}
 .gcpmenu button+button{border-top:1px solid var(--line)}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @keyframes fi{from{opacity:0}to{opacity:1}}
+#gcbox,#gcbox *,#gcpop,#gcpop *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -843,7 +844,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796039104;
+const BUILD=1796039276;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2050,7 +2051,7 @@ function gcPop(k,p){gcPopX();const m=gcFind(k);if(!m)return;const r=p.getBoundin
   document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
 let gcT=null,gcLastTap={k:'',t:0};
 document.addEventListener('pointerdown',e=>{const p=e.target.closest&&e.target.closest('#gcbox .gcm p[data-k]');if(!p)return;
-  const t={p,k:p.dataset.k,x:e.clientX,y:e.clientY,dx:0,sw:false,held:false};gcT=t;t.tm=setTimeout(()=>{if(gcT===t&&!t.sw){t.held=true;p.classList.remove('press');gcPop(t.k,p)}},430);p.classList.add('press')});
+  const t={p,k:p.dataset.k,x:e.clientX,y:e.clientY,dx:0,sw:false,held:false};gcT=t;t.tm=setTimeout(()=>{if(gcT===t&&!t.sw){t.held=true;p.classList.remove('press');try{getSelection().removeAllRanges()}catch(e){}gcPop(t.k,p)}},430);p.classList.add('press')});
 document.addEventListener('pointermove',e=>{const t=gcT;if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
   if(!t.sw&&Math.abs(dy)>10){clearTimeout(t.tm);t.p.classList.remove('press');gcT=null;return}
   if(!t.held&&(t.sw||dx>10&&dx>Math.abs(dy))){t.sw=true;clearTimeout(t.tm);t.p.classList.remove('press');t.dx=Math.max(0,Math.min(dx,80));const g=t.p.parentNode;g.style.transform=`translateX(${t.dx}px)`;g.classList.add('swipe');g.classList.toggle('go',t.dx>55)}});
@@ -2059,7 +2060,8 @@ function gcEnd(cancel){const t=gcT;if(!t)return;gcT=null;clearTimeout(t.tm);t.p.
   if(t.held||cancel)return;const now=Date.now();if(gcLastTap.k===t.k&&now-gcLastTap.t<320){gcLastTap={k:'',t:0};const R=gcReacts(),mine=((R[t.k]||[]).find(x=>x.me)||{}).e;if(mine!=='❤️')gcReact(t.k,'❤️')}else gcLastTap={k:t.k,t:now}}
 document.addEventListener('pointerup',()=>gcEnd(false));
 document.addEventListener('pointercancel',()=>gcEnd(true));
-document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#gcbox .gcm p, #gcpop'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#gcbox, #gcpop'))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#gcbox, #gcpop'))e.preventDefault()});
 function gcFind(k){return gcAll().find(m=>gcKey(m)===k)}
 async function gcReact(k,e){gcPopX();const R=gcReacts(),cur=(R[k]||[]).find(r=>r.me),ne=cur&&cur.e===e?'':e;gcMyR[k]=ne;gcSel=null;gcPaint();
   try{await api({op:'chatreact',k,e:ne})}catch(x){toast('That reaction did not send.')}}
