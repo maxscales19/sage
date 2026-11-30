@@ -720,6 +720,23 @@ input,select,textarea{font-size:16px}
 .shw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .gk{margin:8px 0 12px 18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}#gkkey,#gkdays{width:100%}
 #gkwho{width:100%;margin-bottom:10px}
+/* group chat */
+.gcc{display:block;width:100%;text-align:left}
+.gcc p{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcn{color:var(--accent);font-weight:700}
+#nav .nvcup.dot::after{content:'';position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#E5484D;border:2px solid var(--surface)}
+.gcbox{max-height:58vh;min-height:30vh;overflow-y:auto;padding:6px 2px;margin:8px 0}
+.gcm{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.gcm.same{margin-top:3px;padding-left:36px}
+.gcm>div{max-width:78%}
+.gcm p{background:var(--surface2);padding:8px 12px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+.gcm.me{justify-content:flex-end;padding-left:0}
+.gcm.me>div{text-align:right}
+.gcm.me p{background:var(--accent);color:var(--bg);text-align:left}
+.gcm small{display:block;font-size:11px;margin:2px 4px}
+.gcnone{text-align:center;padding:30px 0}
+.gcf{display:flex;gap:8px;align-items:center}
+.gcf .txt{flex:1;margin:0}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -740,7 +757,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796028205;
+const BUILD=1796029537;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1460,7 +1477,7 @@ function render(){
   $('#nav').classList.toggle('many',tabs.length>4);
   if(tabs.length%2)tabs.push(['settings','Settings']); /* keeps the same number of tabs either side of the cup */
   const nb=([k,l])=>k==='settings'?`<button data-act="settings">${ICON.gear}${l}</button>`:`<button data-act="tab" data-tab="${k}" ${ui.tab===k&&!ui.screen?'aria-current="page"':''}>${k==='coach'?`<span class="cpill">${ICON.chat}</span>`:ICON[k]}${l}</button>`,nh=tabs.length/2;
-  $('#nav').innerHTML=`<div class="nvh">${tabs.slice(0,nh).map(nb).join('')}</div><button class="nvcup" data-act="tab" data-tab="chal" aria-label="December challenge" ${ui.tab==='chal'&&!ui.screen?'aria-current="page"':''}><span>${ICON.chal}</span></button><div class="nvh">${tabs.slice(nh).map(nb).join('')}</div>`;
+  $('#nav').innerHTML=`<div class="nvh">${tabs.slice(0,nh).map(nb).join('')}</div><button class="nvcup" data-act="tab" data-tab="chal" aria-label="December challenge" ${ui.tab==='chal'&&!ui.screen?'aria-current="page"':''}><span>${ICON.chal}</span></button><div class="nvh">${tabs.slice(nh).map(nb).join('')}</div>`;navDot();
   $('#main').innerHTML=h;
   const chat=ui.tab==='coach'&&!ui.screen&&COACH();
   $('#main').classList.toggle('chatmode',chat);
@@ -1792,7 +1809,7 @@ async function chalSync(force){
     const me=chIn()?chalMine():{off:1},js=JSON.stringify(me);
     if(js!==chSent){await api({op:'boardset',json:js});chSent=js}
     if(Date.now()-chAt>(force?8000:60000)){
-      const before=chalRows(1).map(r=>r.u),old=JSON.stringify(chBoard),j=await api({op:'board'}),nb={};(j.docs||[]).forEach(d=>{if(CHN[d.id])try{nb[d.id]=JSON.parse(d.json)}catch(e){}});
+      const before=chalRows(1).map(r=>r.u),old=JSON.stringify(chBoard),j=await api({op:'board'}),nb={};gcFetch();(j.docs||[]).forEach(d=>{if(CHN[d.id])try{nb[d.id]=JSON.parse(d.json)}catch(e){}});
       chBoard=nb;chAt=Date.now();try{localStorage.setItem('sage-board',JSON.stringify(nb))}catch(e){}
       const after=chalRows(1).map(r=>r.u),i0=before.indexOf(chMe()),i1=after.indexOf(chMe()),on=iso(new Date())>=CH.from;
       let seen=0;try{seen=+localStorage.getItem('sage-cheer-seen')||0}catch(e){}
@@ -1807,6 +1824,43 @@ async function chalSync(force){
   chBusy=false;
 }
 function chalSoon(){clearTimeout(chT);chT=setTimeout(()=>chalSync(),4000)}
+
+/* group chat for the challenge: each person keeps their own last messages; everyone reads all of them */
+let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
+try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
+const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
+const gcAll=()=>Object.keys(gcDocs).filter(u=>CHN[u]).flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).sort((a,b)=>a.ts-b.ts).slice(-150);
+const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
+async function gcFetch(){
+  if(!API||!apiKey||gcBusy)return false;gcBusy=true;let ch=false;
+  try{const j=await api({op:'chat'}),nd={};(j.docs||[]).forEach(d=>{try{const a=JSON.parse(d.json);if(Array.isArray(a))nd[d.id]=a}catch(e){}});
+    ch=JSON.stringify(nd)!==JSON.stringify(gcDocs);gcDocs=nd;gcAt=Date.now();try{localStorage.setItem('sage-gc',JSON.stringify(nd))}catch(e){}}catch(e){}
+  gcBusy=false;if(ch){gcPaint();navDot()}return ch;
+}
+function gcTime(ts){const d=new Date(ts),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return iso(d)===iso(new Date())?t:d.toLocaleDateString([],{weekday:'short'})+' '+t}
+function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted gcnone">No messages yet. Say something.</p>';
+  return ms.map((m,i)=>{const me=m.u===chMe(),same=i&&ms[i-1].u===m.u&&m.ts-ms[i-1].ts<300000;
+    return `<div class="gcm ${me?'me':''} ${same?'same':''}">${me||same?'':chAva(m.u,'sm')}<div>${me||same?'':`<small style="color:${chCol(m.u)}">${CHN[m.u]}</small>`}<p>${esc(m.t)}</p><small class="muted">${gcTime(m.ts)}</small></div></div>`}).join('')}
+function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
+  const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
+function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
+function navDot(){const c=$('#nav .nvcup');if(c)c.classList.toggle('dot',gcNew()>0)}
+function gcCard(){const ms=gcAll().slice(-2),n=gcNew();
+  return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><h3>Group chat</h3><span class="small ${n?'gcn':'muted'}">${n?n+' new':'Open ›'}</span></div>
+    ${ms.length?ms.map(m=>`<p class="small"><b style="color:${chCol(m.u)}">${m.u===chMe()?'You':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
+function gcOpen(){
+  sheet(`<div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div><div class="gcbox" id="gcbox">${gcList()}</div>
+    ${CHN[chMe()]?`<form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}`);
+  const b=$('#gcbox');b.scrollTop=b.scrollHeight;gcRead();gcFetch();
+  clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},8000);
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='gcf')return;e.preventDefault();
+  const inp=$('#gcin'),t=(inp.value||'').trim().slice(0,300);if(!t||!API||!apiKey)return;inp.value='';
+  const me=chMe(),m={t,ts:Date.now()};gcDocs[me]=(gcDocs[me]||[]).concat([m]);gcPaint();const b=$('#gcbox');if(b)b.scrollTop=b.scrollHeight;
+  try{await gcFetch();const mine=(gcDocs[me]||[]).filter(x=>x.ts!==m.ts).concat([m]).slice(-60);gcDocs[me]=mine;await api({op:'chatset',json:JSON.stringify(mine)});gcPaint()}
+  catch(x){toast('That message did not send. Check your internet.');inp.value=t}
+});
 function chalCheer(to,e){closeSheet();if(chDemoOn()){toast('Sent '+e+' to '+CHN[to]);return}chK.push({to,e,at:Date.now()});chK=chK.slice(-6);try{localStorage.setItem('sage-cheers',JSON.stringify(chK))}catch(x){}toast('Sent '+e+' to '+CHN[to]);chalSync()}
 const chDemoOn=()=>false; /* the made-up preview is retired; the real board is the only board */
 const chToday=()=>chDemoOn()?'2026-12-12':iso(new Date());
@@ -1884,6 +1938,7 @@ function vChal(){
   return `${demo?'<button class="chdemo" data-act="chal-demo">Preview with made-up scores for 12 December. Tap for the real board.</button>':''}
     <div class="chhero"><small>${pre?'December challenge':'December challenge · Day '+dayN+' of 31'}</small><h2>${head}</h2><p>${sub}</p>
       ${chIn()?'':'<button class="btn wide chjoin" data-act="chal-join">Join the challenge</button>'}</div>
+    ${API&&CHN[chMe()]?gcCard():''}
     <div class="card lb"><div class="row between" style="margin-bottom:4px"><h3>Leaderboard</h3><button class="small muted" data-act="chal-how">How to score ›</button></div>${board}</div>
     ${chIn()?'<button class="btn ghost wide" data-act="chal-look">Pick my colour and character</button>':''}
     ${days}${totals}
@@ -3060,6 +3115,7 @@ document.addEventListener('click',e=>{
     case 'wkp-open':wkSheet(d.k);break;
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
+    case 'gc-open':gcOpen();break;
     case 'gk-open':sheet(`<h2>${d.who?'Connect a Garmin for someone':'Connect my Garmin'}</h2>${d.who?`<label class="small muted" style="display:block;margin:6px 0 4px">Whose watch is it?</label><select id="gkwho">${Object.keys(CHN).filter(u=>u!=='max').map(u=>`<option value="${u}" ${u==='mac'?'selected':''}>${CHN[u]}</option>`).join('')}</select>`:''}<ol class="gk" ${d.who?'hidden':''}><li>On any web browser, sign in at <b>connect.garmin.com</b>.</li><li>Go to <b>Profile &amp; Account</b>, then <b>Settings</b>, then <b>Personal API Key</b>.</li><li>Tap <b>Create Key</b>, accept, choose <b>one year</b>, tap <b>Create</b>.</li><li>Copy the key and paste it here.</li></ol>
       <input id="gkkey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the Garmin key" aria-label="Garmin key">
       <label class="small muted" style="display:block;margin:10px 0 4px">How long does the key last?</label><select id="gkdays"><option value="365">One year</option><option value="180">180 days</option><option value="90">90 days</option><option value="30">30 days</option></select>
