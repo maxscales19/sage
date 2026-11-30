@@ -824,6 +824,7 @@ input,select,textarea{font-size:16px}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @keyframes fi{from{opacity:0}to{opacity:1}}
 #gcbox,#gcbox *,#gcpop,#gcpop *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+.actl.st.zero{opacity:.55}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -844,7 +845,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796068939;
+const BUILD=1796069115;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1642,7 +1643,7 @@ function vWeek(){
     const pills=es.map(e=>{const w=W(e.w),dn2=sessDone(ds,e.w),nm=vName(e.w,e.v)+(e.items?' (edited)':'');planned++;if(dn2)done++;
       return `<button class="pill ${dn2?'done':''}" style="--c:var(--w${w.c})" data-drag="entry" data-act="entry" data-day="${i}" data-id="${e.id}" data-label="${esc(nm)}" data-c="${w.c}">${ICON.drag}<span class="nm">${esc(nm)}</span>${dn2?'<span class="tick">✓</span>':''}</button>`}).join('');
     return `<div class="day ${ds===today?'today':''}" data-drop="${i}"><div><div class="dn">${dn}</div><div class="dd num">${d.getDate()} ${MON[d.getMonth()]}</div></div>
-      <div class="slot">${pills}${actsOn(ds).map(a=>a.type==='Steps'&&GW()?`<button class="actl st cool" data-act="act-edit" data-id="${a.id}"><span>${ICON.watch}${esc(actLine(a))}</span><i style="width:${Math.min(100,Math.round(a.steps/stepGoal()*100))}%"></i></button>`:`<button class="actl ${a.type==='Steps'?'st':''}" data-act="act-edit" data-id="${a.id}">${esc(actLine(a))}</button>`).join('')}${pills||actsOn(ds).length?'':'<span class="empty">Rest day</span>'}</div><button class="add" data-act="day-add" data-day="${i}" aria-label="Add a workout to ${dn}">+</button></div>`}).join('');
+      <div class="slot">${pills}${actsOn(ds).map(a=>a.type==='Steps'&&GW()?`<button class="actl st cool" data-act="act-edit" data-id="${a.id}"><span>${ICON.watch}${esc(actLine(a))}</span><i style="width:${Math.min(100,Math.round(a.steps/stepGoal()*100))}%"></i></button>`:`<button class="actl ${a.type==='Steps'?'st':''}" data-act="act-edit" data-id="${a.id}">${esc(actLine(a))}</button>`).join('')}${ds===today&&!actsOn(ds).some(a=>a.type==='Steps')?'<button class="actl st zero" data-act="tray-steps">0 steps</button>':''}${pills||actsOn(ds).length||ds===today?'':'<span class="empty">Rest day</span>'}</div><button class="add" data-act="day-add" data-day="${i}" aria-label="Add a workout to ${dn}">+</button></div>`}).join('');
   const tray=S.main.order.filter(id=>W(id)&&!W(id).old).map(id=>{const w=W(id);return `<button class="chip" style="--c:var(--w${w.c})" data-drag="w" data-w="${id}" data-label="${esc(w.name)}" data-c="${w.c}" data-act="tray">${ICON.drag}<span>${esc(w.name)}</span></button>`}).join('');
   const label=ui.weekOff===0?'This week':ui.weekOff===1?'Next week':ui.weekOff===-1?'Last week':'Week of '+nice(key);
   const isStarter=S.main.starter===key&&!S.sessions.length;
