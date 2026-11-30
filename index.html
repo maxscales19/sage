@@ -844,7 +844,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796039276;
+const BUILD=1796039416;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2040,6 +2040,8 @@ async function gcSend(m){
 
 /* WhatsApp/Instagram style: hold a message to react, swipe it right to reply, double-tap for a heart */
 function gcStartReply(k){const m=gcFind(k);if(!m)return;gcRe={u:m.u,ts:m.ts,t:m.t.slice(0,80)};gcReBar();const i=$('#gcin');if(i)i.focus()}
+function buzz(){try{if(navigator.vibrate&&navigator.vibrate(12))return}catch(e){}
+  try{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';l.setAttribute('aria-hidden','true');document.body.appendChild(l);l.click();l.remove()}catch(e){}}
 function gcPopX(){const o=$('#gcpop');if(o)o.remove()}
 function gcPop(k,p){gcPopX();const m=gcFind(k);if(!m)return;const r=p.getBoundingClientRect(),me=m.u===chMe(),R=gcReacts(),mine=((R[k]||[]).find(x=>x.me)||{}).e;
   const o=document.createElement('div');o.id='gcpop';
@@ -2048,15 +2050,15 @@ function gcPop(k,p){gcPopX();const m=gcFind(k);if(!m)return;const r=p.getBoundin
     <div class="gcpclone ${me?'me':''} ${m.u==='host'?'host':''}" style="top:${r.top}px;left:${r.left}px;width:${r.width}px">${p.innerHTML}</div>
     <div class="gcpbar" style="top:${barY}px;${me?'right:12px':'left:12px'}">${GC_E.map(e=>`<button class="${mine===e?'on':''}" data-act="gc-react" data-k="${k}" data-e="${e}">${e}</button>`).join('')}</div>
     <div class="gcpmenu" style="top:${Math.min(menuY,innerHeight-110)}px;${me?'right:12px':'left:12px'}"><button data-act="gc-reply" data-k="${k}">Reply<span>↩︎</span></button><button data-act="gc-copy" data-k="${k}">Copy<span>⧉</span></button></div>`;
-  document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+  document.body.appendChild(o);buzz()}
 let gcT=null,gcLastTap={k:'',t:0};
 document.addEventListener('pointerdown',e=>{const p=e.target.closest&&e.target.closest('#gcbox .gcm p[data-k]');if(!p)return;
   const t={p,k:p.dataset.k,x:e.clientX,y:e.clientY,dx:0,sw:false,held:false};gcT=t;t.tm=setTimeout(()=>{if(gcT===t&&!t.sw){t.held=true;p.classList.remove('press');try{getSelection().removeAllRanges()}catch(e){}gcPop(t.k,p)}},430);p.classList.add('press')});
 document.addEventListener('pointermove',e=>{const t=gcT;if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
   if(!t.sw&&Math.abs(dy)>10){clearTimeout(t.tm);t.p.classList.remove('press');gcT=null;return}
-  if(!t.held&&(t.sw||dx>10&&dx>Math.abs(dy))){t.sw=true;clearTimeout(t.tm);t.p.classList.remove('press');t.dx=Math.max(0,Math.min(dx,80));const g=t.p.parentNode;g.style.transform=`translateX(${t.dx}px)`;g.classList.add('swipe');g.classList.toggle('go',t.dx>55)}});
+  if(!t.held&&(t.sw||dx>10&&dx>Math.abs(dy))){t.sw=true;clearTimeout(t.tm);t.p.classList.remove('press');t.dx=Math.max(0,Math.min(dx,80));const g=t.p.parentNode;g.style.transform=`translateX(${t.dx}px)`;g.classList.add('swipe');const was=g.classList.contains('go');g.classList.toggle('go',t.dx>55);if(!was&&t.dx>55)buzz()}});
 function gcEnd(cancel){const t=gcT;if(!t)return;gcT=null;clearTimeout(t.tm);t.p.classList.remove('press');const g=t.p.parentNode;
-  if(t.sw){g.style.transform='';g.classList.remove('swipe','go');if(!cancel&&t.dx>55){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}gcStartReply(t.k)}return}
+  if(t.sw){g.style.transform='';g.classList.remove('swipe','go');if(!cancel&&t.dx>55)gcStartReply(t.k);return}
   if(t.held||cancel)return;const now=Date.now();if(gcLastTap.k===t.k&&now-gcLastTap.t<320){gcLastTap={k:'',t:0};const R=gcReacts(),mine=((R[t.k]||[]).find(x=>x.me)||{}).e;if(mine!=='❤️')gcReact(t.k,'❤️')}else gcLastTap={k:t.k,t:now}}
 document.addEventListener('pointerup',()=>gcEnd(false));
 document.addEventListener('pointercancel',()=>gcEnd(true));
