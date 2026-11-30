@@ -742,6 +742,9 @@ input,select,textarea{font-size:16px}
 .actg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:var(--surface2);font-size:12px;font-weight:600;color:var(--ink);line-height:1.15;text-align:center}
 .actg button span{font-size:24px;line-height:1}
 .actg button.on{background:var(--accent);color:var(--bg)}
+.sthint{background:var(--surface2);border:1.5px dashed var(--accent)}
+.sthint p{margin:6px 0 4px}
+.sthint button{padding:4px 0;background:none}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -762,7 +765,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796034931;
+const BUILD=1796035127;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -983,7 +986,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={mac:{v:2,name:'Mac',seed:'blank',up:['starter1'],briefOnly:true},pip:{v:1,name:'Pip',seed:'blank',up:['starter1']},ella:{v:1,name:'Ella',seed:'blank',up:['starter1']},maria:{v:1,name:'Maria',seed:'blank',up:['starter1']},declan:{v:1,name:'Declan',seed:'blank',up:['starter1']},ezra:{v:1,name:'Ezra',seed:'blank',up:['starter1']},will:{v:1,name:'Will',seed:'blank',up:['starter1']},hayley:{v:1,name:'Hayley',seed:'blank',up:['starter1']},rob:{v:1,name:'Rob',seed:'blank',up:['starter1']},bk:{v:1,name:'BK',seed:'blank',up:['starter1']},fiona:{v:1,name:'Fiona',seed:'blank',up:['starter1']},test:{v:1,name:'Test',seed:'blank',up:['starter1']},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={mac:{v:2,name:'Mac',seed:'blank',up:['starter1','starter2'],briefOnly:true},pip:{v:1,name:'Pip',seed:'blank',up:['starter1','starter2']},ella:{v:1,name:'Ella',seed:'blank',up:['starter1','starter2']},maria:{v:1,name:'Maria',seed:'blank',up:['starter1','starter2']},declan:{v:1,name:'Declan',seed:'blank',up:['starter1','starter2']},ezra:{v:1,name:'Ezra',seed:'blank',up:['starter1','starter2']},will:{v:1,name:'Will',seed:'blank',up:['starter1','starter2']},hayley:{v:1,name:'Hayley',seed:'blank',up:['starter1','starter2']},rob:{v:1,name:'Rob',seed:'blank',up:['starter1','starter2']},bk:{v:1,name:'BK',seed:'blank',up:['starter1','starter2']},fiona:{v:1,name:'Fiona',seed:'blank',up:['starter1','starter2']},test:{v:1,name:'Test',seed:'blank',up:['starter1','starter2']},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1029,6 +1032,13 @@ blank:()=>({ex:{},workouts:{},order:[],plans:{},sessions:[]}),paddle1:()=>{
 }};
 /* Programme upgrades: add new exercises and workouts to an account that already has history. Nothing logged is touched. */
 const UPGRADES={
+starter2:()=>({patch:m=>{
+  /* the class and cardio starters, kept separate */
+  const cd=m.workouts['st-cd'];if(!cd)return;
+  cd.sub='Bike, swim, run, rower, tennis';cd.cls=Object.assign({},cd.cls,{name:'45 minute cardio',cardio:true});
+  if(!m.workouts['st-cl']){m.workouts['st-cl']={name:'Class',sub:"Pilates, Barry's, boot camp, yoga, spin",c:5,vars:[{items:[]}],cls:{name:'45 minute class',mins:45,gen:true}};
+    const i=m.order.indexOf('st-cd');m.order.splice(i<0?m.order.length:i,0,'st-cl')}
+}}),
 starter1:()=>({patch:m=>{
   /* simple starting workouts for people who build their own; only if they have none yet */
   if((m.order||[]).some(id=>m.workouts[id]))return;
@@ -1579,7 +1589,8 @@ function shortList(items){return groupsOf(items).map(g=>g.map(i=>(X(items[i].ex)
 function vWorkouts(){
   const seg=`<div class="seg"><button class="${ui.wtab==='workouts'?'on':''}" data-act="wtab" data-t="workouts">My workouts</button><button class="${ui.wtab==='library'?'on':''}" data-act="wtab" data-t="library">Exercise library</button></div>`;
   if(ui.wtab==='library')return seg+vLibrary();
-  return seg+`<button class="btn ghost wide" data-act="quick">⚡ Quick workout, add exercises as you go</button>`+S.main.order.filter(W).map(id=>{const w=W(id);
+  const stHint=S.main.order.some(id=>/^st-/.test(id)&&W(id))&&!S.main.settings.stHintOff?`<div class="card sthint"><b>✏️ These are starter workouts. Make them yours.</b><p class="small">Tap <b>Edit</b> on any workout to swap exercises, change sets and reps, rename it or delete it. Or make your own from scratch with <b>+ Create a new workout</b> at the bottom.</p><button class="small muted" data-act="sthint-off">Got it</button></div>`:'';
+  return seg+stHint+`<button class="btn ghost wide" data-act="quick">⚡ Quick workout, add exercises as you go</button>`+S.main.order.filter(W).map(id=>{const w=W(id);
     const cnt=n=>n+' exercise'+(n===1?'':'s');
     const body=w.cls&&!w.vars.some(v=>v.items.length)?'':w.vars.length>1?`<div class="ochips">${w.vars.map((v,i)=>`<button class="ochip" data-act="open" data-w="${id}" data-v="${i}"><b>Option ${i+1}</b><span>${cnt(v.items.length)}</span></button>`).join('')}</div>`:`<div class="small muted" style="margin-top:8px">${cnt(w.vars[0].items.length)}</div>`;
     return `<div class="card wk" style="--c:var(--w${w.c})"><button class="wk-h" data-act="open" data-w="${id}"><div><div class="ex-n">${esc(w.name)}</div><div class="small muted">${esc(w.sub||'')}${w.cls?' · '+esc(w.cls.name)+(w.cls.wts?' with upper, lower and core weights':w.cls.props?' with the props you used':''):''}</div></div><span class="chev">›</span></button>
@@ -1606,7 +1617,7 @@ function vWorkout(){
         <div class="ed-r"><label>Sets ${stp('ed-step',`data-i="${i}" data-f="sets"`,it.sets)}</label><label>${ex.t==='t'?'Seconds':'Reps'} ${stp('ed-step',`data-i="${i}" data-f="reps"`,it.reps)}</label>
         <label>Rest <button class="restb" style="min-height:40px" data-act="rest-pick" data-src="ed" data-i="${i}">${restLabel(it.rest)}</button></label></div></div>
         ${i<items.length-1?`<button class="linkbtn ${it.link?'on':''}" data-act="ed-link" data-i="${i}">${it.link?'Superset with next ✓':'Pair with next as a superset'}</button>`:''}`}).join('');
-    const cls=w.cls?`<div class="card"><div class="ex-n">${esc(w.cls.name)}</div><p class="small muted" style="margin-top:4px">${w.cls.cardio?'45 minutes of any cardio you like: bike, treadmill, rower, a run or a walk. Tick it off when you are done.':'A 45-minute class with your trainer.'}${w.cls.wts?' You tick it off and note the upper, lower and core weights you used.':w.cls.props?' You tick it off and note the props you used.':''}</p></div>`:'';
+    const cls=w.cls?`<div class="card"><div class="ex-n">${esc(w.cls.name)}</div><p class="small muted" style="margin-top:4px">${w.cls.cardio?'45 minutes of cardio: bike, swim, run, rower, tennis. Tick it off when you are done.':w.cls.gen?'Any 45-minute class: Pilates, Barry\'s, boot camp, yoga, spin. Tick it off when you are done.':'A 45-minute class with your trainer.'}${w.cls.wts?' You tick it off and note the upper, lower and core weights you used.':w.cls.props?' You tick it off and note the props you used.':''}</p></div>`:'';
     if(day)return `<div class="sess-h"><span class="tag" style="margin:0">Editing ${DAYS[sc.from.day]} only</span><button class="btn sm" data-act="ed-done">Done</button></div>
       <div class="card" style="background:var(--accent-soft);box-shadow:none"><b>Just for this ${DAYS[sc.from.day]}</b><p class="small" style="margin-top:4px">Changes here only apply to this one planned workout. Your saved ${esc(w.name)} stays exactly as it is. To change it for good, edit it from the Workouts tab.</p></div>
       ${list||'<p class="muted" style="text-align:center;padding:10px 0">No exercises. Add one below.</p>'}
@@ -1627,9 +1638,9 @@ function vWorkout(){
     <div><span class="tag" style="background:var(--w${w.c});color:var(--w-ink)">${esc(w.sub||'Workout')}${from?' · '+DAYS[from.day]:''}</span><h2 style="font-size:26px">${esc(vName(id,multi?sc.v:null))}</h2></div>
     ${tabs}${custom?`<p class="small muted" style="margin-top:-6px">Changed for this ${DAYS[from.day]} only. <button class="tlink" data-act="entry-reset">Put it back to the usual</button></p>`:multi?'<p class="small muted" style="margin-top:-6px">Different versions of the same session. Pick the one you feel like today.</p>':''}
     ${items.length?`<div class="card"><h3>${items.length} exercise${items.length>1?'s':''}</h3><div class="xlist">${list}</div></div>`:(w.cls?'':'<div class="card"><p class="muted">No exercises in here yet. Tap Edit to add some.</p></div>')}
-    ${w.cls?`<div class="card"><div class="ex-n">${esc(w.cls.name)}</div><p class="small muted" style="margin-top:4px">${w.cls.cardio?'45 minutes of any cardio you like: bike, treadmill, rower, a run or a walk. Tick it off when you are done.':'A 45-minute class with your trainer.'}${w.cls.wts?' Tick it off and note your upper, lower and core weights.':w.cls.props?' Tick it off and note the props you used.':''}</p></div>`:''}
+    ${w.cls?`<div class="card"><div class="ex-n">${esc(w.cls.name)}</div><p class="small muted" style="margin-top:4px">${w.cls.cardio?'45 minutes of cardio: bike, swim, run, rower, tennis. Tick it off when you are done.':w.cls.gen?'Any 45-minute class: Pilates, Barry\'s, boot camp, yoga, spin. Tick it off when you are done.':'A 45-minute class with your trainer.'}${w.cls.wts?' Tick it off and note your upper, lower and core weights.':w.cls.props?' Tick it off and note the props you used.':''}</p></div>`:''}
     ${from?`<button class="btn danger wide" data-act="entry-del" data-day="${from.day}" data-id="${from.id}">Remove from ${DAYS[from.day]}</button>`:''}
-    <div class="startbar"><button class="btn wide big" data-act="start" data-w="${id}" data-v="${sc.v}">${ICON.play}${!items.length&&w.cls?(w.cls.cardio?'Log my cardio':'Log this class'):'Start '+esc(vName(id,multi?sc.v:null))}</button></div>`;
+    <div class="startbar"><button class="btn wide big" data-act="start" data-w="${id}" data-v="${sc.v}">${ICON.play}${!items.length&&w.cls?(w.cls.cardio?'Log my cardio':w.cls.gen?'Log my class':'Log this class'):'Start '+esc(vName(id,multi?sc.v:null))}</button></div>`;
 }
 
 function fld(ei,si,f,val,step,ph){return `<div class="fld"><button data-act="step" data-e="${ei}" data-s="${si}" data-f="${f}" data-d="${-step}" aria-label="Less">−</button><input id="f-${ei}-${si}-${f}" inputmode="decimal" autocomplete="off" data-e="${ei}" data-s="${si}" data-f="${f}" value="${esc(val)}" placeholder="${ph}" aria-label="${ph}"><button data-act="step" data-e="${ei}" data-s="${si}" data-f="${f}" data-d="${step}" aria-label="More">+</button></div>`}
@@ -1660,7 +1671,7 @@ function vSession(){
       `}).join('');
   const cwRow=k=>{const ls=lastSets(cwId(A.workoutId,k));return `<div class="set cw"><span class="lab">${CWL[k]}<div class="small muted" style="font-weight:500">${ls?'last '+fmt(num(ls[0].w))+' kg':'kg'}</div></span><div class="fld"><button data-act="cw-step" data-k="${k}" data-d="-0.5" aria-label="Less">−</button><input id="f-cw-${k}" inputmode="decimal" autocomplete="off" data-f="cw" data-k="${k}" value="${esc(A.cls.wts[k]??'')}" placeholder="kg" aria-label="${CWL[k]} weight in kg"><button data-act="cw-step" data-k="${k}" data-d="0.5" aria-label="More">+</button></div></div>`};
   const classOnly=!A.entries.length&&!!A.cls;
-  const cls=A.cls?`<div class="card"><div class="ex-h"><div><div class="ex-n">${esc(A.cls.name)}</div><div class="small muted">${A.cls.wts?'45 minutes with your trainer. Add the weights you used, leave any blank, then mark it done.':A.cls.props?'45 minutes with your trainer. Tap what you used today, then mark it done.':(A.cls.cardio?'Tick it off when you have done your 45 minutes.':'Tick it off when the class is done.')}</div></div></div>
+  const cls=A.cls?`<div class="card"><div class="ex-h"><div><div class="ex-n">${esc(A.cls.name)}</div><div class="small muted">${A.cls.wts?'45 minutes with your trainer. Add the weights you used, leave any blank, then mark it done.':A.cls.props?'45 minutes with your trainer. Tap what you used today, then mark it done.':(A.cls.cardio?'Tick it off when you have done your 45 minutes.':A.cls.gen?'Tick it off when your class is done.':'Tick it off when the class is done.')}</div></div></div>
     ${A.cls.wts?CW.map(cwRow).join(''):''}
     ${A.cls.props?`<div class="cprops"><small>Hand weights (kg)</small><div class="cpk">${PKG.map(n=>`<button class="${(A.cls.props.kg||[]).includes(n)?'on':''}" data-act="cp-kg" data-n="${n}" aria-pressed="${(A.cls.props.kg||[]).includes(n)}" aria-label="${n} kilogram weights">${n}</button>`).join('')}</div><small>Other props</small><div class="cpp">${PROPS.map(x=>`<button class="${A.cls.props[x[0]]?'on':''}" data-act="cp-prop" data-k="${x[0]}" aria-pressed="${!!A.cls.props[x[0]]}">${x[1]}</button>`).join('')}</div></div>`:''}
     ${classOnly?'':`<button class="donebtn ${A.cls.done?'on':''}" data-act="cls-check" aria-pressed="${!!A.cls.done}">${A.cls.done?(A.cls.cardio?'✓ Cardio done':'✓ Class done'):(A.cls.cardio?'Tick when your cardio is done':'Tick when the class is done')}</button>`}</div>`:'';
@@ -2894,7 +2905,7 @@ function startWorkout(wid,v,force){
   let on=iso(new Date());const fr=ui.screen&&ui.screen.from;
   if(fr&&fr.key&&fr.day>=0){const d=iso(addDays(new Date(fr.key+'T00:00:00'),+fr.day));if(d<on){on=d;setTimeout(()=>toast('Logging this for '+DAYS[+fr.day]),300)}}
   S.main.active={id:uid('s'),workoutId:wid,v,name:vName(wid,v),c:w.c,date:on,startedAt:Date.now(),entries,
-    cls:w.cls?{name:w.cls.name,mins:w.cls.mins,cardio:!!w.cls.cardio,done:false,wts:w.cls.wts?Object.fromEntries(CW.map(k=>{const ls=lastSets(cwId(wid,k));return [k,ls?fmt(num(ls[0].w)):'']})):null,props:w.cls.props?JSON.parse(JSON.stringify(Object.assign({kg:[]},lastProps(wid)||{}))):null}:null};
+    cls:w.cls?{name:w.cls.name,mins:w.cls.mins,cardio:!!w.cls.cardio,gen:!!w.cls.gen,done:false,wts:w.cls.wts?Object.fromEntries(CW.map(k=>{const ls=lastSets(cwId(wid,k));return [k,ls?fmt(num(ls[0].w)):'']})):null,props:w.cls.props?JSON.parse(JSON.stringify(Object.assign({kg:[]},lastProps(wid)||{}))):null}:null};
   stopRest();closeSheet();ui.screen='session';saveMain();render();$('#main').scrollTop=0;
 }
 function checkPB(e,set){
@@ -3168,6 +3179,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'sthint-off':S.main.settings.stHintOff=1;saveMain();render();break;
     case 'chal-out':ui.chOut=!ui.chOut;render();break;
     case 'steps-help':stepsHelp();break;
     case 'notif-on':notifOn();break;
