@@ -737,6 +737,7 @@ input,select,textarea{font-size:16px}
 .gcnone{text-align:center;padding:30px 0}
 .gcf{display:flex;gap:8px;align-items:center}
 .gcf .txt{flex:1;margin:0}
+.lbout{display:flex;justify-content:space-between;width:100%;padding:14px 2px 4px;border-top:1px solid var(--line);margin-top:6px;color:var(--muted);font-size:14px;background:none}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -757,7 +758,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796032207;
+const BUILD=1796032908;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -978,7 +979,7 @@ const API=((document.querySelector('meta[name="sage-api"]')||{}).content||'').tr
 const KEYLS='sage-key-v1';
 const USERLS='sage-user-v1';
 /* what a brand-new account starts with, by the name typed on the way in */
-const PROFILES={mac:{v:2,name:'Mac',seed:'blank',briefOnly:true},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},declan:{v:1,name:'Declan',seed:'blank'},ezra:{v:1,name:'Ezra',seed:'blank'},will:{v:1,name:'Will',seed:'blank'},hayley:{v:1,name:'Hayley',seed:'blank'},rob:{v:1,name:'Rob',seed:'blank'},test:{v:1,name:'Test',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
+const PROFILES={mac:{v:2,name:'Mac',seed:'blank',briefOnly:true},pip:{v:1,name:'Pip',seed:'blank'},ella:{v:1,name:'Ella',seed:'blank'},maria:{v:1,name:'Maria',seed:'blank'},declan:{v:1,name:'Declan',seed:'blank'},ezra:{v:1,name:'Ezra',seed:'blank'},will:{v:1,name:'Will',seed:'blank'},hayley:{v:1,name:'Hayley',seed:'blank'},rob:{v:1,name:'Rob',seed:'blank'},bk:{v:1,name:'BK',seed:'blank'},fiona:{v:1,name:'Fiona',seed:'blank'},test:{v:1,name:'Test',seed:'blank'},dad:{v:4,take:'max',coach:true,name:'John',palette:'harbour',physio:true,gymOnly:true,home:true,levels:false},max:{v:8,share:true,daylog:true,coach:true,palette:'lime',name:'Max',seed:'paddle1',meals:true,up:['bryan1','bryan1b','bryan1c','bryan1d','bryan1e','bryan1f','bryan1g','bryan1h']}};
 let apiKey=null,apiUser='',webSteps=null,webStepsAt=0,retries=0;
 if(API){try{apiKey=localStorage.getItem(KEYLS);apiUser=localStorage.getItem(USERLS)||''}catch(e){}}
 function applyProfile(p){
@@ -1765,7 +1766,7 @@ function shareCards(){
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
 const CH={from:'2026-12-01',to:'2026-12-31',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2};
-const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan',ezra:'Ezra',will:'Will',hayley:'Hayley',rob:'Rob'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227',ezra:'#2F6FD6',will:'#5A8F29',hayley:'#D65DB1',rob:'#8A6A4A'},chMe=()=>apiUser||'alex';
+const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan',ezra:'Ezra',will:'Will',hayley:'Hayley',rob:'Rob',bk:'BK',fiona:'Fiona'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227',ezra:'#2F6FD6',will:'#5A8F29',hayley:'#D65DB1',rob:'#8A6A4A',bk:'#4B4B9E',fiona:'#E07A3C'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill'];
@@ -1949,12 +1950,14 @@ function vChal(){
   else if(!me){head=CHN[lead.u]+' is winning';sub='Join in to get on the board.'}
   else if(mi===0){head="You're winning 👑";sub=inn[1]?`${me.p-inn[1].p} points clear of ${CHN[inn[1].u]}.`:'Get the others in.'}
   else{const up=inn[mi-1],g=up.p-me.p,n=Math.ceil((g+1)/CH.workout);head=CHN[lead.u]+' is winning';sub=`You're ${g} behind ${CHN[up.u]}. ${n} workout${n===1?'':'s'} gets you past.`}
-  const board=rows.map(r=>{const i=inn.indexOf(r),y=yest.indexOf(r.u),mv=r.out||pre||!any?'':y>i?'<span class="up">▲</span>':y<i&&y>=0?'<span class="dn">▼</span>':'';
+  const outs=rows.filter(r=>r.out);
+  const one=r=>{const i=inn.indexOf(r),y=yest.indexOf(r.u),mv=r.out||pre||!any?'':y>i?'<span class="up">▲</span>':y<i&&y>=0?'<span class="dn">▼</span>':'';
     const gap=r.out?'Not joined yet':pre||!any?'Ready':i===0?(inn[1]?'Leader by '+(r.p-inn[1].p):'Leader'):(lead.p-r.p)+' behind '+(lead.me?'you':CHN[lead.u]);
     return `<button class="lbr ${r.me?'me':''} ${r.out?'out':''}" data-act="chal-who" data-u="${r.u}"><i class="lbn n${r.out||!any||pre?0:i+1}">${r.out||pre||!any?'–':i+1}</i>${chAva(r.u)}
       <span class="lbm"><span class="row between"><b>${r.me?'You':CHN[r.u]} ${mv}</b><strong class="num">${r.out?'':r.p}</strong></span>
       <span class="lbbar"><i style="width:${r.out?0:Math.max(3,Math.round(100*r.p/mx))}%;background:${chCol(r.u)}"></i></span>
-      <small>${gap}${!r.out&&r.t&&!pre?' · +'+r.t+' today':''}</small></span></button>`}).join('');
+      <small>${gap}${!r.out&&r.t&&!pre?' · +'+r.t+' today':''}</small></span></button>`};
+  const board=(inn.length?inn.map(one).join(''):'<p class="small muted" style="padding:10px 0">Nobody has joined yet. Be the first.</p>')+(outs.length?`<button class="lbout" data-act="chal-out"><span>${outs.length} not joined yet</span><span>${ui.chOut?'Hide':'Show'} ›</span></button>${ui.chOut?outs.map(one).join(''):''}`:'');
   /* this week, day by day: the day's top score is filled in */
   const mon=mondayOf(new Date(today+'T12:00:00')),wk=[0,1,2,3,4,5,6].map(k=>iso(addDays(mon,k)));
   const best=wk.map(ds=>{const i=chIdx(ds,CH.from);if(i<0||ds>today)return -1;const v=inn.map(r=>r.d[i]||0),m=Math.max(0,...v);return m>0&&v.filter(x=>x===m).length===1?v.indexOf(m):-1});
@@ -3149,6 +3152,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'chal-out':ui.chOut=!ui.chOut;render();break;
     case 'steps-help':stepsHelp();break;
     case 'notif-on':notifOn();break;
     case 'gk-open':sheet(`<h2>${d.who?'Connect a Garmin for someone':'Connect my Garmin'}</h2>${d.who?`<label class="small muted" style="display:block;margin:6px 0 4px">Whose watch is it?</label><select id="gkwho">${Object.keys(CHN).filter(u=>u!=='max').map(u=>`<option value="${u}" ${u==='mac'?'selected':''}>${CHN[u]}</option>`).join('')}</select>`:''}<ol class="gk" ${d.who?'hidden':''}><li>On any web browser, sign in at <b>connect.garmin.com</b>.</li><li>Go to <b>Profile &amp; Account</b>, then <b>Settings</b>, then <b>Personal API Key</b>.</li><li>Tap <b>Create Key</b>, accept, choose <b>one year</b>, tap <b>Create</b>.</li><li>Copy the key and paste it here.</li></ol>
