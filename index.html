@@ -776,6 +776,22 @@ input,select,textarea{font-size:16px}
 .gcre button{background:none;font-size:15px;padding:2px 4px}
 .gcq{display:block}
 .gcre[hidden]{display:none}
+.gcc{padding:14px 16px}
+.gch h3{margin:0}
+.gcbadge{background:#E5484D;color:#fff;font-size:12px;font-weight:800;min-width:22px;height:22px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px}
+.gcstack{display:flex}
+.gcstack .chav{margin-left:-8px;border:2px solid var(--surface);box-sizing:content-box}
+.gcrows{margin-top:10px;display:flex;flex-direction:column;gap:9px}
+.gcrow{display:flex;align-items:center;gap:10px;min-width:0}
+.gcrow .chav{flex:none}
+.gcrt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.gcrt b{font-size:13px}
+.gcrt span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcrow.un .gcrt span{color:var(--ink);font-weight:600}
+.gcrow small{color:var(--muted);font-size:12px;flex:none}
+.gcrow.un small{color:#E5484D;font-weight:700}
+.gcfoot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--accent)}
+#nav .nvcup.dot::after{content:attr(data-n);width:auto;min-width:18px;height:18px;top:0;right:0;padding:0 4px;border-radius:9px;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -796,7 +812,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796038239;
+const BUILD=1796038550;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1960,10 +1976,17 @@ function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted g
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
-function navDot(){const c=$('#nav .nvcup');if(c)c.classList.toggle('dot',gcNew()>0)}
-function gcCard(){const ms=gcAll().slice(-2),n=gcNew();
-  return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><h3>Group chat</h3><span class="small ${n?'gcn':'muted'}">${n?n+' new':'Open ›'}</span></div>
-    ${ms.length?ms.map(m=>`<p class="small"><b style="color:${m.u==='host'?'#B8901C':chCol(m.u)}">${m.u===chMe()?'You':m.u==='host'?'🎙️ Host':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
+function navDot(){const c=$('#nav .nvcup');if(!c)return;const n=gcNew();c.classList.toggle('dot',n>0);c.setAttribute('data-n',n>9?'9+':String(n))}
+function gcAgo(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'now';if(m<60)return m+'m';const h=Math.round(m/60);if(h<24)return h+'h';return gcDay(ts)==='Yesterday'?'Yesterday':new Date(ts).toLocaleDateString([],{day:'numeric',month:'short'})}
+function gcCard(){const all=gcAll(),n=gcNew(),ms=all.slice(-3),seen=gcSeen();
+  const who=[...new Set(all.slice(-30).map(m=>m.u))].reverse().slice(0,5);
+  const row=m=>{const host=m.u==='host',me=m.u===chMe(),unread=!me&&m.ts>seen;
+    return `<div class="gcrow ${unread?'un':''}">${host?'<span class="chav sm em" style="--c:#C9A227">🎙️</span>':chAva(m.u,'sm')}<div class="gcrt"><b style="color:${host?'#B8901C':chCol(m.u)}">${me?'You':host?'The Host':CHN[m.u]}</b><span>${esc(m.t)}</span></div><small>${gcAgo(m.ts)}</small></div>`};
+  return `<button class="card gcc" id="gcprev" data-act="gc-open">
+    <div class="row between gch"><div class="row" style="gap:10px"><h3>Group chat</h3>${n?`<span class="gcbadge">${n>99?'99+':n}</span>`:''}</div>
+    <div class="gcstack">${who.map(u=>u==='host'?'<span class="chav sm em" style="--c:#C9A227">🎙️</span>':chAva(u,'sm')).join('')}</div></div>
+    ${ms.length?`<div class="gcrows">${ms.map(row).join('')}</div>`:'<p class="small muted" style="margin-top:8px">Trash talk goes here. Be the first.</p>'}
+    <div class="gcfoot">${n?`${n} unread · Open chat ›`:'Open chat ›'}</div></button>`}
 function gcReBar(){const r=$('#gcre');if(!r)return;if(!gcRe){r.hidden=true;r.innerHTML='';return}r.hidden=false;r.innerHTML=`<span>↩︎ Replying to <b>${gcRe.u==='host'?'the Host':gcRe.u===chMe()?'yourself':esc(CHN[gcRe.u]||gcRe.u)}</b>: ${esc(gcRe.t)}</span><button data-act="gc-reply-x" aria-label="Cancel reply">✕</button>`}
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
