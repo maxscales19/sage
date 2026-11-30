@@ -833,6 +833,14 @@ input,select,textarea{font-size:16px}
 #sheet .in.gcin>.gcwrap{flex-shrink:1;min-height:0}
 #sheet .in div>.lbl{margin-bottom:6px}
 #sheet .in.gcin{height:calc(100dvh - 56px - env(safe-area-inset-top))}
+.hostc{background:linear-gradient(160deg,#FFF6D6,#FBE9B0);border:1px solid #F0D98A;text-align:left}
+.hostc b{font-size:16px}
+.hostc .chav{width:40px;height:40px;font-size:22px}
+.hostt{margin:10px 0 0;font-size:15px;line-height:1.4;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.hnew{background:#E5484D;color:#fff;font-weight:800;font-size:11px;border-radius:9px;padding:2px 8px}
+.hostlist{display:flex;flex-direction:column;gap:10px}
+.hostm{background:#FBF0C4;border-radius:16px;padding:12px 14px}
+.hostm p{margin:4px 0 0;white-space:pre-line;line-height:1.4}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -853,7 +861,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796071626;
+const BUILD=1796071848;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1986,7 +1994,7 @@ let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
 const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
 let gcPend=[];
-const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>(CHN[u]||u==='host')&&Array.isArray(gcDocs[u])).flatMap(u=>gcDocs[u].map(m=>({u,t:m.t,ts:m.ts,re:m.re}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,re:m.re,pend:1,fail:m.fail}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
+const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]&&Array.isArray(gcDocs[u])).flatMap(u=>gcDocs[u].map(m=>({u,t:m.t,ts:m.ts,re:m.re}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,re:m.re,pend:1,fail:m.fail}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
 const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
 /* reactions: r_<name> docs map "author:ts" to an emoji; mine are kept locally until the server has them */
 let gcMyR={};
@@ -2019,10 +2027,18 @@ function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted g
     out+=`<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}">${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p ${m.pend?(m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''):`data-k="${k}"`}>${q}${esc(m.t)}</p>${chips}<small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`});
   return out}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
-  const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
+  const c=$('#gcprev');if(c)c.outerHTML=gcCard();const h=$('#hostprev');if(h)h.outerHTML=hostCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot();const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function navDot(){const c=$('#nav .nvcup');if(!c)return;const n=gcNew();c.classList.toggle('unread',n>0);c.setAttribute('data-n',n>9?'9+':String(n))}
 function gcAgo(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'now';if(m<60)return m+'m';const h=Math.round(m/60);if(h<24)return h+'h';return gcDay(ts)==='Yesterday'?'Yesterday':new Date(ts).toLocaleDateString([],{day:'numeric',month:'short'})}
+const hostMs=()=>(Array.isArray(gcDocs.host)?gcDocs.host:[]).slice().sort((a,b)=>a.ts-b.ts);
+const hostSeen=()=>{try{return +localStorage.getItem('sage-host-seen')||0}catch(e){return 0}};
+function hostCard(){const ms=hostMs();if(!ms.length)return '';const m=ms[ms.length-1],nw=m.ts>hostSeen();
+  return `<button class="card hostc ${nw?'new':''}" id="hostprev" data-act="host-open"><div class="row" style="gap:10px;align-items:center">${HOST_AV('')}<div style="flex:1;min-width:0"><div class="row between"><b>Gazza</b><small class="muted">${nw?'<span class="hnew">New</span>':gcAgo(m.ts)}</small></div><small class="muted">Challenge host</small></div></div><p class="hostt">${esc(m.t)}</p></button>`}
+function hostOpen(){const ms=hostMs().reverse();try{if(ms.length)localStorage.setItem('sage-host-seen',ms[0].ts)}catch(e){}
+  sheet(`<div class="row" style="gap:12px;align-items:center">${HOST_AV('')}<div><h2 style="margin:0">Gazza</h2><small class="muted">Your challenge host. Wraps at 9pm, awards on Sunday nights.</small></div></div>
+    <div class="hostlist">${ms.map(m=>`<div class="hostm"><small class="muted">${gcDay(m.ts)} · ${gcTime(m.ts)}</small><p>${esc(m.t)}</p></div>`).join('')}</div>
+    <button class="btn wide" data-act="close">Done</button>`);const c=$('#hostprev');if(c)c.outerHTML=hostCard()}
 function gcCard(){const n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><div class="row" style="gap:10px"><span class="gcic">💬</span><h3>Group chat</h3></div>${n?`<span class="gcbadge">${n>99?'99+':n}</span>`:'<span class="small muted">Open ›</span>'}</div></button>`}
 function gcReBar(){const r=$('#gcre');if(!r)return;if(!gcRe){r.hidden=true;r.innerHTML='';return}r.hidden=false;r.innerHTML=`<span>↩︎ Replying to <b>${gcRe.u==='host'?HOST_NM:gcRe.u===chMe()?'yourself':esc(CHN[gcRe.u]||gcRe.u)}</b>: ${esc(gcRe.t)}</span><button data-act="gc-reply-x" aria-label="Cancel reply">✕</button>`}
@@ -2163,7 +2179,7 @@ function vChal(){
   return `${demo?'<button class="chdemo" data-act="chal-demo">Preview with made-up scores for 12 December. Tap for the real board.</button>':''}
     <div class="chhero"><small>${pre?'December challenge':'December challenge · Day '+dayN+' of 23'}</small><h2>${head}</h2><p>${sub}</p>
       ${chIn()||done?'':'<button class="btn wide chjoin" data-act="chal-join">Join the challenge</button>'}</div>
-    ${API&&CHN[chMe()]?gcCard():''}
+    ${API&&CHN[chMe()]?hostCard()+gcCard():''}
     <div class="card lb"><div class="row between" style="margin-bottom:4px"><h3>Leaderboard</h3><button class="small muted" data-act="chal-how">How to score ›</button></div>${board}</div>
     ${chIn()?'<button class="btn ghost wide" data-act="chal-look">Pick my colour and character</button>':''}
     ${days}${totals}
@@ -3368,6 +3384,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'host-open':hostOpen();break;
     case 'gc-pop-x':gcPopX();break;
     case 'gc-copy':{const m=gcFind(d.k);gcPopX();if(m&&navigator.clipboard)navigator.clipboard.writeText(m.t).then(()=>toast('Copied'),()=>{});break}
     case 'gc-react':gcReact(d.k,d.e);break;
