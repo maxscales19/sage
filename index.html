@@ -755,6 +755,7 @@ input,select,textarea{font-size:16px}
 .hw .num{font-weight:700;font-size:17px;flex:none}
 .hwn{margin-top:8px}
 .gcnot{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;font-weight:600}
+.gcm.host p{background:linear-gradient(160deg,#FFF6DA,#F6E6B0);color:#3a2a00;white-space:pre-line}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -775,7 +776,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796036825;
+const BUILD=1796037498;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1848,7 +1849,7 @@ function chalExtras(rows){
 async function chalSync(force){
   if(!API||!apiKey||chBusy)return;chBusy=true;
   try{
-    const me=chIn()?chalMine():{off:1},js=JSON.stringify(me);
+    const me=chIn()?chalMine():{off:1};if(S.main.settings.hostMute)me.hm=1;const js=JSON.stringify(me);
     if(js!==chSent){await api({op:'boardset',json:js});chSent=js}
     if(Date.now()-chAt>(force?8000:60000)){
       const before=chalRows(1).map(r=>r.u),old=JSON.stringify(chBoard),j=await api({op:'board'}),nb={};gcFetch();(j.docs||[]).forEach(d=>{if(CHN[d.id])try{nb[d.id]=JSON.parse(d.json)}catch(e){}});
@@ -1904,7 +1905,7 @@ let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
 const gcSeen=()=>{try{return +localStorage.getItem('sage-gc-seen')||0}catch(e){return 0}};
 let gcPend=[];
-const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]).flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,pend:1}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
+const gcAll=()=>{const me=chMe(),have=new Set((gcDocs[me]||[]).map(m=>m.ts));gcPend=gcPend.filter(m=>!have.has(m.ts));return Object.keys(gcDocs).filter(u=>CHN[u]||u==='host').flatMap(u=>(gcDocs[u]||[]).map(m=>({u,t:m.t,ts:m.ts}))).concat(gcPend.map(m=>({u:me,t:m.t,ts:m.ts,pend:1}))).sort((a,b)=>a.ts-b.ts).slice(-150)};
 const gcNew=()=>{const s=gcSeen();return gcAll().filter(m=>m.u!==chMe()&&m.ts>s).length};
 async function gcFetch(){
   if(!API||!apiKey||gcBusy)return false;gcBusy=true;let ch=false;
@@ -1915,14 +1916,15 @@ async function gcFetch(){
 function gcTime(ts){const d=new Date(ts),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return iso(d)===iso(new Date())?t:d.toLocaleDateString([],{weekday:'short'})+' '+t}
 function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted gcnone">No messages yet. Say something.</p>';
   return ms.map((m,i)=>{const me=m.u===chMe(),same=i&&ms[i-1].u===m.u&&m.ts-ms[i-1].ts<300000;
-    return `<div class="gcm ${me?'me':''} ${same?'same':''}" ${m.pend&&m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''}>${me||same?'':chAva(m.u,'sm')}<div>${me||same?'':`<small style="color:${chCol(m.u)}">${CHN[m.u]}</small>`}<p>${esc(m.t)}</p><small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`}).join('')}
+    const host=m.u==='host',nm=host?'The Host 🎙️':CHN[m.u],av=host?'<span class="chav sm em" style="--c:#C9A227">🎙️</span>':chAva(m.u,'sm');
+    return `<div class="gcm ${me?'me':''} ${same?'same':''} ${host?'host':''}" ${m.pend&&m.fail?`data-act="gc-retry" data-ts="${m.ts}"`:''}>${me||same?'':av}<div>${me||same?'':`<small style="color:${host?'#B8901C':chCol(m.u)}">${nm}</small>`}<p>${esc(m.t)}</p><small class="muted">${m.pend?(m.fail?'Not sent. Tap to retry':'Sending…'):gcTime(m.ts)}</small></div></div>`}).join('')}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
 function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
 function navDot(){const c=$('#nav .nvcup');if(c)c.classList.toggle('dot',gcNew()>0)}
 function gcCard(){const ms=gcAll().slice(-2),n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><h3>Group chat</h3><span class="small ${n?'gcn':'muted'}">${n?n+' new':'Open ›'}</span></div>
-    ${ms.length?ms.map(m=>`<p class="small"><b style="color:${chCol(m.u)}">${m.u===chMe()?'You':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
+    ${ms.length?ms.map(m=>`<p class="small"><b style="color:${m.u==='host'?'#B8901C':chCol(m.u)}">${m.u===chMe()?'You':m.u==='host'?'🎙️ Host':CHN[m.u]}</b> ${esc(m.t.length>80?m.t.slice(0,80)+'…':m.t)}</p>`).join(''):'<p class="small muted">Trash talk goes here.</p>'}</button>`}
 function gcOpen(){
   sheet(`<div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
     ${CHN[chMe()]?`<form class="gcf" id="gcf"><input class="txt" id="gcin" maxlength="300" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}`);
@@ -3218,6 +3220,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'host-mute':S.main.settings.hostMute=!S.main.settings.hostMute;saveMain();chSent='';chalSync(true);d.el&&0;render();toast(S.main.settings.hostMute?'Host buzzes muted. Messages still show in the chat.':'Host buzzes on');break;
     case 'gc-retry':{const m=gcPend.find(x=>x.ts===+d.ts);if(m){gcSend(m);gcPaint()}break}
     case 'sthint-off':S.main.settings.stHintOff=1;saveMain();render();break;
     case 'chal-out':ui.chOut=!ui.chOut;render();break;
@@ -3389,6 +3392,7 @@ document.addEventListener('click',e=>{
       ${API&&chMe()==='max'?`<div><b>Connect someone's Garmin</b><div class="small muted">Paste a key that someone in the group has given you and it links their watch to their Sage.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open" data-who="1">Connect a Garmin for someone</button></div>`:''}
       ${API&&!GW()?`<div><b>Garmin watch</b><div class="small muted">Have a Garmin? Connect it and your steps, sleep and workouts come in by themselves.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open">Connect my Garmin</button></div>`:''}
       ${API&&CHN[chMe()]?`<div><b>Notifications</b><div class="small muted" id="ntl">${notifLine()}</div>${window.Notification&&Notification.permission==='default'?'<button class="btn ghost sm" id="ntb" style="margin-top:8px" data-act="notif-on">Turn on notifications</button>':''}</div>`:''}
+      ${API&&CHN[chMe()]?`<div class="row between"><div><b>Host buzzes</b><div class="small muted">The challenge host's nightly wrap and Sunday awards.</div></div><button class="btn ghost sm" data-act="host-mute">${S.main.settings.hostMute?'Muted':'On'}</button></div>`:''}
       <div><b>Automatic steps</b><div class="small muted" id="drv">${driveLine()}</div><button class="btn ghost sm" style="margin-top:8px" data-act="drive-check">${API||S.main.settings.drive?'Check now':'Turn on and check'}</button>${API&&CHN[chMe()]?' <button class="btn sm" style="margin-top:8px" data-act="steps-help">Set up automatic steps</button>':''}</div>
       ${API?'<div><b>This phone</b><div class="small muted">Signing out removes Sage’s data from this phone only. Your backup stays, and the password brings it back.</div><button class="btn ghost sm" style="margin-top:8px" data-act="signout">Sign out on this phone</button></div>':''}
       ${(PROFILES[chMe()]||{}).share||(PROFILES[chMe()]||{}).take?`<button class="btn ghost wide" data-act="pack">Add demo videos from a code</button>`:''}
