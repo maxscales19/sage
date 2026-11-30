@@ -724,7 +724,7 @@ input,select,textarea{font-size:16px}
 .gcc{display:block;width:100%;text-align:left}
 .gcc p{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gcn{color:var(--accent);font-weight:700}
-#nav .nvcup.dot::after{content:'';position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#E5484D;border:2px solid var(--surface)}
+#nav .nvcup.unread::after{content:'';position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#E5484D;border:2px solid var(--surface)}
 .gcbox{max-height:58vh;min-height:30vh;overflow-y:auto;padding:6px 2px;margin:8px 0}
 .gcm{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 .gcm.same{margin-top:3px;padding-left:36px}
@@ -791,7 +791,7 @@ input,select,textarea{font-size:16px}
 .gcrow small{color:var(--muted);font-size:12px;flex:none}
 .gcrow.un small{color:#E5484D;font-weight:700}
 .gcfoot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--accent)}
-#nav .nvcup.dot::after{content:attr(data-n);width:auto;min-width:18px;height:18px;top:0;right:0;padding:0 4px;border-radius:9px;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
+#nav .nvcup.unread::after{content:attr(data-n);width:auto;min-width:18px;height:18px;top:0;right:0;padding:0 4px;border-radius:9px;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
 /* chat v3: full-height sheet, no page bounce, no iOS zoom on focus */
 #sheet .in.gcin{max-height:none;overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom));gap:0}
 #sheet .in.gcin .gcwrap{height:100%;gap:8px}
@@ -849,7 +849,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796070677;
+const BUILD=1796070831;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2016,8 +2016,8 @@ function gcList(){const ms=gcAll();if(!ms.length)return '<p class="small muted g
   return out}
 function gcPaint(){const b=$('#gcbox');if(b){const end=b.scrollHeight-b.scrollTop-b.clientHeight<60;b.innerHTML=gcList();if(end)b.scrollTop=b.scrollHeight;gcRead()}
   const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
-function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot()}
-function navDot(){const c=$('#nav .nvcup');if(!c)return;const n=gcNew();c.classList.toggle('dot',n>0);c.setAttribute('data-n',n>9?'9+':String(n))}
+function gcRead(){const ms=gcAll();if(ms.length)try{localStorage.setItem('sage-gc-seen',ms[ms.length-1].ts)}catch(e){}navDot();const c=$('#gcprev');if(c)c.outerHTML=gcCard()}
+function navDot(){const c=$('#nav .nvcup');if(!c)return;const n=gcNew();c.classList.toggle('unread',n>0);c.setAttribute('data-n',n>9?'9+':String(n))}
 function gcAgo(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'now';if(m<60)return m+'m';const h=Math.round(m/60);if(h<24)return h+'h';return gcDay(ts)==='Yesterday'?'Yesterday':new Date(ts).toLocaleDateString([],{day:'numeric',month:'short'})}
 function gcCard(){const n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><div class="row" style="gap:10px"><span class="gcic">💬</span><h3>Group chat</h3></div>${n?`<span class="gcbadge">${n>99?'99+':n}</span>`:'<span class="small muted">Open ›</span>'}</div></button>`}
