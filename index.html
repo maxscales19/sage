@@ -861,7 +861,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796071848;
+const BUILD=1796072004;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1959,12 +1959,15 @@ function chalSoon(){clearTimeout(chT);chT=setTimeout(()=>chalSync(),4000)}
 
 
 /* phone notifications through OneSignal (only on the real site, for people in the group) */
-const OS_APP='c5175c69-f8f5-425b-a5eb-294b56211de5';let osReady=null;
+const OS_APP='c5175c69-f8f5-425b-a5eb-294b56211de5';let osReady=null,osErr='';
 function osLoad(){
   if(osReady)return osReady;if(!API||!CHN[chMe()]||!/github\.io$/.test(location.hostname))return Promise.resolve(null);
   osReady=new Promise(res=>{window.OneSignalDeferred=window.OneSignalDeferred||[];
-    window.OneSignalDeferred.push(async OS=>{try{await OS.init({appId:OS_APP,serviceWorkerPath:'sage/push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/sage/push/'},notifyButton:{enable:false},autoResubscribe:true});await OS.login(chMe());res(OS)}catch(e){res(null)}});
-    const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>res(null);document.head.appendChild(sc)});
+    window.OneSignalDeferred.push(async OS=>{try{await OS.init({appId:OS_APP,serviceWorkerPath:'sage/push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/sage/push/'},notifyButton:{enable:false},autoResubscribe:true})}catch(e){osErr='start: '+((e&&e.message)||e);res(null);return}
+      try{await OS.login(chMe())}catch(e){osErr='login: '+((e&&e.message)||e)}res(OS)});
+    const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{osErr='the notification service could not load (a content blocker?)';res(null)};document.head.appendChild(sc);
+    setTimeout(()=>{osErr=osErr||'the notification service took too long';res(null)},15000)});
+  osReady.then(o=>{if(!o)osReady=null});
   return osReady;
 }
 function notifLine(){
@@ -1974,7 +1977,9 @@ function notifLine(){
   return 'Get a buzz when someone posts in the group chat.';
 }
 async function notifOn(){
-  const OS=await osLoad();if(!OS){toast('Notifications are not available here.');return}
+  if(!/github\.io$/.test(location.hostname)){toast('Notifications are not available here.');return}
+  if(!navigator.standalone&&/iPhone|iPad/.test(navigator.userAgent)){toast('Open Sage from its home screen icon, then turn these on.');return}
+  const OS=await osLoad();if(!OS){toast('Notifications could not start'+(osErr?': '+osErr:'')+'. Try again in a minute.');return}
   try{await OS.Notifications.requestPermission();await OS.login(chMe())}catch(e){}
   const el=$('#ntl');if(el)el.textContent=notifLine();{const g=$('#gcnot');if(g&&Notification.permission!=='default')g.remove()}const b=$('#ntb');if(b&&Notification.permission!=='default')b.remove();
   if(window.Notification&&Notification.permission==='granted')toast('Notifications on');
