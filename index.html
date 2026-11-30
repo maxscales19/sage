@@ -757,7 +757,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796030895;
+const BUILD=1796032207;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1852,7 +1852,7 @@ async function notifOn(){
 const STEPS_SC='https://www.icloud.com/shortcuts/9cadddb150684c8885b459c25eb26303';
 function stepsHelp(){sheet(`<h2>Automatic steps</h2><p class="small muted" style="margin-bottom:10px">iPhone only. Takes 2 minutes, once.</p>
   <ol class="gk"><li>Tap <b>Get the shortcut</b> below, then <b>Add Shortcut</b>. When it asks, type your first name: <b>${esc(chMe())}</b>.</li>
-  <li>In the Shortcuts app, tap <b>Sage Steps</b> once to run it. Tap <b>Allow</b> for Health.</li>
+  <li>In the Shortcuts app, tap <b>Sage Steps</b> once to run it. Tap <b>Allow</b> for Health, then <b>Always Allow</b>.</li>
   <li>Tap <b>Automation</b> at the bottom, then <b>+</b>, then <b>App</b>.</li>
   <li>Choose a few apps you open every day (like Messages and Instagram). Tick <b>Is Opened</b>.</li>
   <li>Pick <b>Run Immediately</b> and turn off <b>Notify When Run</b>. Tap <b>Next</b>.</li>
