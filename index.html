@@ -757,7 +757,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796029537;
+const BUILD=1796030186;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1424,6 +1424,7 @@ function gained(before){const c=calc(),b=badges(c),l=levelOf(c,b);return {newB:b
 /* what she has already been shown, so anything earned since (steps arriving while the app was shut, say) gets its moment on the way back in */
 function markSeen(){const sn=snap(),b=[...sn.done].sort(),o=S.main.seen;if(o&&o.l===sn.lvl.i&&o.b.join()===b.join())return false;S.main.seen={b,l:sn.lvl.i};return true}
 function welcomeBack(){
+  if(window.Notification&&Notification.permission==='granted')setTimeout(osLoad,1500);
   if(!S.main.seen){if(markSeen())saveMain();return}
   if(S.main.active||ui.screen||$('#sheet').classList.contains('on')||$('#lock')||drag||(document.activeElement&&document.activeElement.matches('input')))return;
   const g=gained({done:new Set(S.main.seen.b),lvl:{i:S.main.seen.l}});
@@ -1825,6 +1826,28 @@ async function chalSync(force){
 }
 function chalSoon(){clearTimeout(chT);chT=setTimeout(()=>chalSync(),4000)}
 
+
+/* phone notifications through OneSignal (only on the real site, for people in the group) */
+const OS_APP='c5175c69-f8f5-425b-a5eb-294b56211de5';let osReady=null;
+function osLoad(){
+  if(osReady)return osReady;if(!API||!CHN[chMe()]||!/github\.io$/.test(location.hostname))return Promise.resolve(null);
+  osReady=new Promise(res=>{window.OneSignalDeferred=window.OneSignalDeferred||[];
+    window.OneSignalDeferred.push(async OS=>{try{await OS.init({appId:OS_APP,serviceWorkerPath:'sage/push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/sage/push/'},notifyButton:{enable:false},autoResubscribe:true});await OS.login(chMe());res(OS)}catch(e){res(null)}});
+    const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>res(null);document.head.appendChild(sc)});
+  return osReady;
+}
+function notifLine(){
+  if(!('Notification' in window))return 'Open Sage from its home screen icon to turn these on.';
+  if(Notification.permission==='granted')return 'On. You get a buzz when someone posts in the group chat.';
+  if(Notification.permission==='denied')return 'Blocked. Turn them on in your phone Settings, then Notifications, then Sage.';
+  return 'Get a buzz when someone posts in the group chat.';
+}
+async function notifOn(){
+  const OS=await osLoad();if(!OS){toast('Notifications are not available here.');return}
+  try{await OS.Notifications.requestPermission();await OS.login(chMe())}catch(e){}
+  const el=$('#ntl');if(el)el.textContent=notifLine();const b=$('#ntb');if(b&&Notification.permission!=='default')b.remove();
+  if(window.Notification&&Notification.permission==='granted')toast('Notifications on');
+}
 /* group chat for the challenge: each person keeps their own last messages; everyone reads all of them */
 let gcDocs={},gcAt=0,gcBusy=false,gcIv=null;
 try{gcDocs=JSON.parse(localStorage.getItem('sage-gc')||'{}')||{}}catch(e){}
@@ -3116,6 +3139,7 @@ document.addEventListener('click',e=>{
     case 'chal-cheer':chalCheer(d.u,d.e);break;
     case 'chal-how':chalHow();break;
     case 'gc-open':gcOpen();break;
+    case 'notif-on':notifOn();break;
     case 'gk-open':sheet(`<h2>${d.who?'Connect a Garmin for someone':'Connect my Garmin'}</h2>${d.who?`<label class="small muted" style="display:block;margin:6px 0 4px">Whose watch is it?</label><select id="gkwho">${Object.keys(CHN).filter(u=>u!=='max').map(u=>`<option value="${u}" ${u==='mac'?'selected':''}>${CHN[u]}</option>`).join('')}</select>`:''}<ol class="gk" ${d.who?'hidden':''}><li>On any web browser, sign in at <b>connect.garmin.com</b>.</li><li>Go to <b>Profile &amp; Account</b>, then <b>Settings</b>, then <b>Personal API Key</b>.</li><li>Tap <b>Create Key</b>, accept, choose <b>one year</b>, tap <b>Create</b>.</li><li>Copy the key and paste it here.</li></ol>
       <input id="gkkey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the Garmin key" aria-label="Garmin key">
       <label class="small muted" style="display:block;margin:10px 0 4px">How long does the key last?</label><select id="gkdays"><option value="365">One year</option><option value="180">180 days</option><option value="90">90 days</option><option value="30">30 days</option></select>
@@ -3278,6 +3302,7 @@ document.addEventListener('click',e=>{
       <div><b>Where your data lives</b><div class="small muted">${API?(cloud==='cloud'?'Saved privately and backed up, so it survives a new phone.':cloud==='checking'?'Connecting…':cloud==='locked'?'Locked.':'Saved on this phone for now. It will back up when Sage can connect.'):cloud==='cloud'?'Saved to your Claude account, so it follows you across devices.':cloud==='checking'?'Checking…':'Saved in this browser on this device.'}</div></div>
       ${API&&chMe()==='max'?`<div><b>Connect someone's Garmin</b><div class="small muted">Paste a key that someone in the group has given you and it links their watch to their Sage.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open" data-who="1">Connect a Garmin for someone</button></div>`:''}
       ${API&&!GW()?`<div><b>Garmin watch</b><div class="small muted">Have a Garmin? Connect it and your steps, sleep and workouts come in by themselves.</div><button class="btn ghost sm" style="margin-top:8px" data-act="gk-open">Connect my Garmin</button></div>`:''}
+      ${API&&CHN[chMe()]?`<div><b>Notifications</b><div class="small muted" id="ntl">${notifLine()}</div>${window.Notification&&Notification.permission==='default'?'<button class="btn ghost sm" id="ntb" style="margin-top:8px" data-act="notif-on">Turn on notifications</button>':''}</div>`:''}
       <div><b>Automatic steps</b><div class="small muted" id="drv">${driveLine()}</div><button class="btn ghost sm" style="margin-top:8px" data-act="drive-check">${API||S.main.settings.drive?'Check now':'Turn on and check'}</button></div>
       ${API?'<div><b>This phone</b><div class="small muted">Signing out removes Sage’s data from this phone only. Your backup stays, and the password brings it back.</div><button class="btn ghost sm" style="margin-top:8px" data-act="signout">Sign out on this phone</button></div>':''}
       ${(PROFILES[chMe()]||{}).share||(PROFILES[chMe()]||{}).take?`<button class="btn ghost wide" data-act="pack">Add demo videos from a code</button>`:''}
