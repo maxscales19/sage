@@ -878,7 +878,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796074026;
+const BUILD=1796118501;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1906,7 +1906,7 @@ function shareCards(){
       ${d.order.filter(id=>d.ws[id]).map(id=>{const w=d.ws[id],got=!!S.main.workouts[shId(u,id)],n=w.vars[0].items.length;return `<div class="shw"><div><b>${esc(w.name)}</b><div class="small muted">${esc(w.sub||'')} · ${n} exercises</div></div>${got?'<span class="small muted">Added ✓</span>':`<button class="btn ghost sm" data-act="share-add" data-u="${u}" data-w="${esc(id)}">Add</button>`}</div>`}).join('')}</div>`}).join('');
 }
 /* ---------- December challenge: a points race between the three accounts, with its own tab ---------- */
-const CH={from:'2026-12-01',to:'2026-12-23',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2,wk:15};
+const CH={run:2,from:'2026-12-01',to:'2026-12-23',workout:10,sport:5,sportMin:30,steps:[[20000,12],[15000,8],[10000,5]],maxW:2,wk:15};
 const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria:'Maria',declan:'Declan',ezra:'Ezra',will:'Will',hayley:'Hayley',rob:'Rob',bk:'BK',fiona:'Fiona'},CHC={alex:'#E0669A',max:'#6FB03A',dad:'#3A82C8',mac:'#F28C28',pip:'#8E5BD6',ella:'#17A5A5',maria:'#E5484D',declan:'#C9A227',ezra:'#2F6FD6',will:'#5A8F29',hayley:'#D65DB1',rob:'#8A6A4A',bk:'#4B4B9E',fiona:'#E07A3C'},chMe=()=>apiUser||'alex';
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
@@ -1917,21 +1917,24 @@ const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Tre
 const CHSTEPY=/^(walk|run|hike|stair climber|treadmill)$/i;
 const chWatchName=t=>{t=String(t||'').toLowerCase().replace(/_/g,' ');const m=[['pilates','Pilates'],['yoga','Yoga'],['strength','Gym'],['weight','Gym'],['run','Run'],['swim','Swim'],['row','Row'],['hiit','HIIT'],['cycl','Bike'],['bik','Bike'],['elliptical','Cardio'],['stair','Cardio'],['cardio','Cardio'],['tennis','Tennis'],['padel','Padel'],['pickle','Pickleball']].find(x=>t.indexOf(x[0])>=0);return m?m[1]:t.replace(/\b\w/g,c=>c.toUpperCase())||'Workout'};
 function chalDay(ds){
-  const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[]};
+  const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[],run:0};
   const gyms=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk||CHSTEPY.test(s.cls.pick||'')||CHSTEPY.test(s.cls.name||'')))),sps=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin);
   let w=gyms.length,sp=sps.length;o.lab=gyms.concat(sps).map(s=>s.cls?clsLabel(s.cls):'Gym');
   const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
   const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
+  let run=mine.some(a=>a.type==='Run'&&a.mins>=20)||S.sessions.some(s=>s.date===ds&&s.cls&&/^run$/i.test(s.cls.pick||'')&&num(s.cls.mins)>=20);
   const hadGym=w>0;w+=logged.length;sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
   if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
     const nm=chWatchName(t);
+    if(/run/.test(t)&&!/walk/.test(t))run=true;
     if(/run|walk|hik|stair|treadmill|trail/.test(t)){}
     else if(k==='gym'){if(!hadGym){w++;o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
     else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60){sp++;o.lab.push(nm)}}
     else if(!logged.length){w++;o.lab.push(nm)}});
   o.w=Math.min(CH.maxW,w);o.sp=Math.min(1,sp);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
   o.sb=chStepPts(o.st);
-  o.pts=o.w*CH.workout+o.sp*CH.sport+o.sb;return o;
+  o.run=run?1:0;if(run)o.lab.push('Run');
+  o.pts=o.w*CH.workout+o.sp*CH.sport+o.sb+o.run*CH.run;return o;
 }
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
 function chalMine(){
@@ -2246,14 +2249,14 @@ function chalHow(){
   const row=(a,b,c)=>`<div class="hw"><div><b>${a}</b>${c?`<small>${c}</small>`:''}</div><span class="num">${b}</span></div>`;
   sheet(`<h2>How to score</h2>
     <h3 class="hwh">Workouts</h3><div class="hwb">
-      ${row('Gym, class, Pilates, swim, bike, boxing','+'+CH.workout,'20 minutes or more. Up to '+CH.maxW+' a day count.')}
+      ${row('Gym, class, Pilates, swim, bike, boxing','+'+CH.workout,'20 minutes or more. Up to '+CH.maxW+' a day count.')}${row('Run','+'+CH.run,'20 minutes or more, on top of its steps. One a day.')}
       ${row('Pickleball, padel, tennis, team sport','+'+CH.sport,CH.sportMin+' minutes or more. One game a day counts.')}</div>
     <h3 class="hwh">Steps, every day</h3><div class="hwb">
       ${row('1 point for every 1,000 steps','+1','So 6,000 steps is 6 points.')}
       ${row('10,000 steps','12','Jumps from 9 to 12, then +1 per 1,000.')}
       ${row('15,000 steps','18','Another jump, then +1 per 1,000.')}
       ${row('20,000 steps','25','Biggest jump, then +1 per 1,000.')}</div>
-    <p class="small muted hwn">Steps come in from your phone or watch by themselves, and count even on days you don't work out. Runs, walks, hikes, stairs and golf score through their steps, not as workouts.</p>
+    <p class="small muted hwn">Steps come in from your phone or watch by themselves, and count even on days you don't work out. Walks, hikes, stairs and golf score through their steps. Runs get a small bonus on top.</p>
     <h3 class="hwh">Bonus</h3><div class="hwb">
       ${row('7 days in a row of 10,000+ steps','+'+CH.wk,'Then it starts again, so you can get it every week.')}</div>
     <p class="small muted hwn">Same points for everyone. Most points at midnight on 23 December wins.</p>
