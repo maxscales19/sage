@@ -878,7 +878,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796119448;
+const BUILD=1796119940;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1916,25 +1916,28 @@ const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Tre
 /* step-based exercise (walks, runs, hikes, stairs) scores through steps, not as a workout */
 const CHSTEPY=/^(walk|run|hike|treadmill)$/i;
 const chWatchName=t=>{t=String(t||'').toLowerCase().replace(/_/g,' ');const m=[['pilates','Pilates'],['yoga','Yoga'],['strength','Gym'],['weight','Gym'],['run','Run'],['swim','Swim'],['row','Row'],['hiit','HIIT'],['cycl','Bike'],['bik','Bike'],['elliptical','Cardio'],['stair','Cardio'],['cardio','Cardio'],['tennis','Tennis'],['padel','Padel'],['pickle','Pickleball']].find(x=>t.indexOf(x[0])>=0);return m?m[1]:t.replace(/\b\w/g,c=>c.toUpperCase())||'Workout'};
+/* workouts: 20 to 39 minutes is worth 5, 40 minutes or more is worth 10 */
+const chWv=m=>(+m||0)>=40?CH.workout:CH.workout/2;
 function chalDay(ds){
   const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[],run:0};
   const gyms=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk||CHSTEPY.test(s.cls.pick||'')||CHSTEPY.test(s.cls.name||'')))),sps=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin);
-  let w=gyms.length,sp=sps.length;o.lab=gyms.concat(sps).map(s=>s.cls?clsLabel(s.cls):'Gym');
+  const wv=gyms.map(s=>chWv(s.cls?num(s.cls.mins):((s.finishedAt||0)-(s.startedAt||0))/60000));let w=gyms.length,sp=sps.length;o.lab=gyms.concat(sps).map(s=>s.cls?clsLabel(s.cls):'Gym');
   const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
   const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
   let run=mine.some(a=>a.type==='Run'&&a.mins>=20)||S.sessions.some(s=>s.date===ds&&s.cls&&/^run$/i.test(s.cls.pick||'')&&num(s.cls.mins)>=20);
-  const hadGym=w>0;w+=logged.length;sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
+  const hadGym=w>0;w+=logged.length;logged.forEach(a=>wv.push(chWv(a.mins)));sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
   if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
     const nm=chWatchName(t);
     if(/run/.test(t)&&!/walk/.test(t))run=true;
     if(/run|walk|hik|treadmill|trail/.test(t)){}
-    else if(k==='gym'){if(!hadGym){w++;o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
+    else if(k==='gym'){if(!hadGym){w++;wv.push(chWv(a.dur/60));o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;wv.push(chWv(a.dur/60));o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
     else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60){sp++;o.lab.push(nm)}}
-    else if(!logged.length){w++;o.lab.push(nm)}});
+    else if(!logged.length){w++;wv.push(chWv(a.dur/60));o.lab.push(nm)}});
   o.w=Math.min(CH.maxW,w);o.sp=Math.min(1,sp);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
   o.sb=chStepPts(o.st);
   o.run=run?1:0;if(run)o.lab.push('Run');
-  o.pts=o.w*CH.workout+o.sp*CH.sport+o.sb+o.run*CH.run;return o;
+  o.wp=wv.sort((a,b)=>b-a).slice(0,CH.maxW).reduce((a,b)=>a+b,0);
+  o.pts=o.wp+o.sp*CH.sport+o.sb+o.run*CH.run;return o;
 }
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
 function chalMine(){
@@ -2249,7 +2252,7 @@ function chalHow(){
   const row=(a,b,c)=>`<div class="hw"><div><b>${a}</b>${c?`<small>${c}</small>`:''}</div><span class="num">${b}</span></div>`;
   sheet(`<h2>How to score</h2>
     <h3 class="hwh">Workouts</h3><div class="hwb">
-      ${row('Gym, class, Pilates, swim, bike, boxing, stair climber','+'+CH.workout,'20 minutes or more. Up to '+CH.maxW+' a day count.')}${row('Run','+'+CH.run,'20 minutes or more, on top of its steps. One a day.')}
+      ${row('Gym, class, Pilates, swim, bike, boxing, stair climber','+'+(CH.workout/2)+' / +'+CH.workout,'+'+(CH.workout/2)+' for 20 to 39 minutes, +'+CH.workout+' for 40 minutes or more. Up to '+CH.maxW+' a day count.')}${row('Run','+'+CH.run,'20 minutes or more, on top of its steps. One a day.')}
       ${row('Pickleball, padel, tennis, team sport','+'+CH.sport,CH.sportMin+' minutes or more. One game a day counts.')}</div>
     <h3 class="hwh">Steps, every day</h3><div class="hwb">
       ${row('1 point for every 1,000 steps','+1','So 6,000 steps is 6 points.')}
