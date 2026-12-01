@@ -878,7 +878,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796118501;
+const BUILD=1796119448;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1912,9 +1912,9 @@ const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.cha
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
 /* 1 point per 1,000 steps, with jumps at 10k (+2), 15k (+1 more) and 20k (+2 more): 9k=9, 10k=12, 15k=18, 20k=25 */
 const chStepPts=st=>{st=Math.min(st||0,40000);return Math.floor(st/1000)+(st>=10000?2:0)+(st>=15000?1:0)+(st>=20000?2:0)};
-const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill','Run','Hike','Stair climber'];
+const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill','Run','Hike'];
 /* step-based exercise (walks, runs, hikes, stairs) scores through steps, not as a workout */
-const CHSTEPY=/^(walk|run|hike|stair climber|treadmill)$/i;
+const CHSTEPY=/^(walk|run|hike|treadmill)$/i;
 const chWatchName=t=>{t=String(t||'').toLowerCase().replace(/_/g,' ');const m=[['pilates','Pilates'],['yoga','Yoga'],['strength','Gym'],['weight','Gym'],['run','Run'],['swim','Swim'],['row','Row'],['hiit','HIIT'],['cycl','Bike'],['bik','Bike'],['elliptical','Cardio'],['stair','Cardio'],['cardio','Cardio'],['tennis','Tennis'],['padel','Padel'],['pickle','Pickleball']].find(x=>t.indexOf(x[0])>=0);return m?m[1]:t.replace(/\b\w/g,c=>c.toUpperCase())||'Workout'};
 function chalDay(ds){
   const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[],run:0};
@@ -1927,7 +1927,7 @@ function chalDay(ds){
   if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
     const nm=chWatchName(t);
     if(/run/.test(t)&&!/walk/.test(t))run=true;
-    if(/run|walk|hik|stair|treadmill|trail/.test(t)){}
+    if(/run|walk|hik|treadmill|trail/.test(t)){}
     else if(k==='gym'){if(!hadGym){w++;o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
     else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60){sp++;o.lab.push(nm)}}
     else if(!logged.length){w++;o.lab.push(nm)}});
@@ -2249,14 +2249,14 @@ function chalHow(){
   const row=(a,b,c)=>`<div class="hw"><div><b>${a}</b>${c?`<small>${c}</small>`:''}</div><span class="num">${b}</span></div>`;
   sheet(`<h2>How to score</h2>
     <h3 class="hwh">Workouts</h3><div class="hwb">
-      ${row('Gym, class, Pilates, swim, bike, boxing','+'+CH.workout,'20 minutes or more. Up to '+CH.maxW+' a day count.')}${row('Run','+'+CH.run,'20 minutes or more, on top of its steps. One a day.')}
+      ${row('Gym, class, Pilates, swim, bike, boxing, stair climber','+'+CH.workout,'20 minutes or more. Up to '+CH.maxW+' a day count.')}${row('Run','+'+CH.run,'20 minutes or more, on top of its steps. One a day.')}
       ${row('Pickleball, padel, tennis, team sport','+'+CH.sport,CH.sportMin+' minutes or more. One game a day counts.')}</div>
     <h3 class="hwh">Steps, every day</h3><div class="hwb">
       ${row('1 point for every 1,000 steps','+1','So 6,000 steps is 6 points.')}
       ${row('10,000 steps','12','Jumps from 9 to 12, then +1 per 1,000.')}
       ${row('15,000 steps','18','Another jump, then +1 per 1,000.')}
       ${row('20,000 steps','25','Biggest jump, then +1 per 1,000.')}</div>
-    <p class="small muted hwn">Steps come in from your phone or watch by themselves, and count even on days you don't work out. Walks, hikes, stairs and golf score through their steps. Runs get a small bonus on top.</p>
+    <p class="small muted hwn">Steps come in from your phone or watch by themselves, and count even on days you don't work out. Walks, hikes, treadmill walks and golf score through their steps. Runs get a small bonus on top.</p>
     <h3 class="hwh">Bonus</h3><div class="hwb">
       ${row('7 days in a row of 10,000+ steps','+'+CH.wk,'Then it starts again, so you can get it every week.')}</div>
     <p class="small muted hwn">Same points for everyone. Most points at midnight on 23 December wins.</p>
