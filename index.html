@@ -888,7 +888,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796121540;
+const BUILD=1796122325;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2001,7 +2001,8 @@ function osLoad(){
   if(osReady)return osReady;if(!API||!CHN[chMe()]||!/github\.io$/.test(location.hostname))return Promise.resolve(null);
   osReady=new Promise(res=>{window.OneSignalDeferred=window.OneSignalDeferred||[];
     window.OneSignalDeferred.push(async OS=>{try{await OS.init({appId:OS_APP,serviceWorkerPath:'sage/push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/sage/push/'},notifyButton:{enable:false},autoResubscribe:true})}catch(e){osErr='start: '+((e&&e.message)||e);res(null);return}
-      try{await OS.login(chMe())}catch(e){osErr='login: '+((e&&e.message)||e)}res(OS)});
+      try{await OS.login(chMe())}catch(e){osErr='login: '+((e&&e.message)||e)}
+      try{OS.Notifications.addEventListener('click',e=>{const d=(e&&e.notification&&e.notification.additionalData)||{};if(d.open)setTimeout(()=>pushGo(d.open),300)})}catch(e){}res(OS)});
     const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{osErr='the notification service could not load (a content blocker?)';res(null)};document.head.appendChild(sc);
     setTimeout(()=>{osErr=osErr||'the notification service took too long';res(null)},15000)});
   osReady.then(o=>{if(!o)osReady=null});
@@ -3759,6 +3760,11 @@ function driveLine(){
 }
 
 /* ---------- steps sent in by an iPhone Shortcut: #sync-<steps>-<metres>[-<yyyymmdd>] ---------- */
+/* tapping a notification: #open=host or #open=chat takes you straight there */
+function pushGo(w){if(w!=='host'&&w!=='chat')return;ui.screen=null;ui.tab='chal';render();
+  if(w==='host')hostOpen();else gcOpen();
+  gcFetch().then(c=>{if(c&&w==='host'&&$('#sheet').classList.contains('on')&&$('#sheet .hostlist'))hostOpen()})}
+function hashOpen(){const m=/^#open=(host|chat)$/.exec(location.hash||'');if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}pushGo(m[1])}
 function hashSync(){
   const raw=location.hash||'',m=/^#sync-?(\d{1,6})(?:[-m](\d{0,7}))?(?:[-d](\d{8}))?$/i.exec(raw);if(!m)return;
   const hs=+m[1],hkm=m[2]?Math.round(+m[2]/10)/100:0,ds=m[3]?m[3].slice(0,4)+'-'+m[3].slice(4,6)+'-'+m[3].slice(6):iso(new Date());
@@ -3771,7 +3777,7 @@ function hashSync(){
   if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">Steps synced</span><h2 style="font-size:26px">${esc(actLine(a))}</h2></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}
   else toast('Steps synced: '+actLine(a));
 }
-window.addEventListener('hashchange',hashSync);
+window.addEventListener('hashchange',()=>{hashSync();hashOpen()});
 /* website version: when Sage comes back to the front, quietly move to a newer copy if one has been published */
 let lastUpd=0;
 async function checkUpdate(){
@@ -3793,7 +3799,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 if(S.main.active)ui.screen='session';
 render();
-initCloud().then(()=>{if(cloud!=='cloud')persistLocal();hashSync();return driveSync(false)}).then(()=>{if(cloud!=='checking'&&cloud!=='locked')welcomeBack()});
+initCloud().then(()=>{if(cloud!=='cloud')persistLocal();hashSync();hashOpen();try{if('Notification' in window&&Notification.permission==='granted')osLoad()}catch(e){}return driveSync(false)}).then(()=>{if(cloud!=='checking'&&cloud!=='locked')welcomeBack()});
 </script>
 </body>
 </html>
