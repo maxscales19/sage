@@ -892,7 +892,7 @@ html:has(#sheet.on),body:has(#sheet.on){overflow:hidden}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796188341;
+const BUILD=1796241368;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -2091,8 +2091,8 @@ function gcCard(){const n=gcNew();
   return `<button class="card gcc" id="gcprev" data-act="gc-open"><div class="row between"><div class="row" style="gap:10px"><span class="gcic">💬</span><h3>Group chat</h3></div>${n?`<span class="gcbadge">${n>99?'99+':n}</span>`:'<span class="small muted">Open ›</span>'}</div></button>`}
 function gcReBar(){const r=$('#gcre');if(!r)return;if(!gcRe){r.hidden=true;r.innerHTML='';return}r.hidden=false;r.innerHTML=`<span>↩︎ Replying to <b>${gcRe.u==='host'?HOST_NM:gcRe.u===chMe()?'yourself':esc(CHN[gcRe.u]||gcRe.u)}</b>: ${esc(gcRe.t)}</span><button data-act="gc-reply-x" aria-label="Cancel reply">✕</button>`}
 function gcFit(){const inn=$('#sheet .in.gcin'),vv=window.visualViewport,sh=$('#sheet');
-  if(!inn){if(vv){vv.removeEventListener('resize',gcFit);vv.removeEventListener('scroll',gcFit)}return}
-  const kb=vv&&vv.height<innerHeight-120;
+  if(!inn){sh.style.top='';sh.style.bottom='';sh.style.height='';if(vv){vv.removeEventListener('resize',gcFit);vv.removeEventListener('scroll',gcFit)}return}
+  const kb=vv&&document.activeElement&&document.activeElement.id==='gcin'&&vv.height<innerHeight-120;
   if(kb){sh.style.top=Math.round(vv.offsetTop)+'px';sh.style.bottom='auto';sh.style.height=Math.round(vv.height)+'px';inn.style.height=Math.round(vv.height-8)+'px'}
   else{sh.style.top='';sh.style.bottom='';sh.style.height='';inn.style.height=''}
   const b=$('#gcbox');if(b&&document.activeElement&&document.activeElement.id==='gcin')b.scrollTop=b.scrollHeight;
@@ -2101,7 +2101,10 @@ function gcFit(){const inn=$('#sheet .in.gcin'),vv=window.visualViewport,sh=$('#
 function gcGrow(){const t=$('#gcin');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,128)+'px'}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='gcin')gcGrow()});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='gcin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const f=$('#gcf');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}});
-document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400);setTimeout(gcFit,900)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gcFit,200)});
+setInterval(()=>{const sh=$('#sheet');if(sh&&sh.style.height&&!(document.activeElement&&document.activeElement.id==='gcin'))gcFit()},800);
+document.addEventListener('touchstart',e=>{if(e.target&&e.target.closest&&e.target.closest('#gcbox'))gcFit()},{passive:true});
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
