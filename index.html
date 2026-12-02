@@ -892,7 +892,7 @@ html:has(#sheet.on),body:has(#sheet.on){overflow:hidden}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796122380;
+const BUILD=1796188341;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1925,7 +1925,7 @@ const CHN={alex:'Alex',max:'Max',dad:'Dad',mac:'Mac',pip:'Pip',ella:'Ella',maria
 const CHS='2026-11-23',CHE=['👏','🔥','😤'],chIn=()=>!!S.main.settings.chal;
 /* sports score half a workout; walks, treadmill and golf score through their steps only */
 /* 1 point per 1,000 steps, with jumps at 10k (+2), 15k (+1 more) and 20k (+2 more): 9k=9, 10k=12, 15k=18, 20k=25 */
-const chStepPts=st=>{st=Math.min(st||0,40000);return Math.floor(st/1000)+(st>=10000?2:0)+(st>=15000?1:0)+(st>=20000?2:0)};
+const chStepPts=st=>{st=st||0;return Math.floor(st/1000)+(st>=10000?2:0)+(st>=15000?1:0)+(st>=20000?2:0)};
 const CHSP=['Pickleball','Padel','Tennis','Team sport'],CHNO=['Golf','Walk','Treadmill','Run','Hike'];
 /* step-based exercise (walks, runs, hikes, stairs) scores through steps, not as a workout */
 const CHSTEPY=/^(walk|run|hike|treadmill)$/i;
@@ -1948,10 +1948,10 @@ function chalDay(ds){
     else if(k==='gym'){if(!hadGym){w++;wv.push(chWv(a.dur/60,CHFULL.test(nm)||nm==='Gym'));o.lab.push(nm)}}else if(k==='Run'){if(!logged.length){w++;wv.push(chWv(a.dur/60));o.lab.push(nm)}}else if(k==='Walk'||/golf/.test(t)){}
     else if(/tennis|padel|pickle|squash|badminton|soccer|football|basket|netball|cricket|volley|hockey|rugby/.test(t)){if(!games.length&&a.dur>=CH.sportMin*60){sp++;o.lab.push(nm)}}
     else if(!logged.length){w++;wv.push(chWv(a.dur/60,CHFULL.test(nm)));o.lab.push(nm)}});
-  o.w=Math.min(CH.maxW,w);o.sp=Math.min(1,sp);o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
+  o.w=w;o.sp=sp;o.st=Math.max(g&&g.days[ds]&&g.days[ds].st||0,sa?sa.steps:0);
   o.sb=chStepPts(o.st);
   o.run=run?1:0;if(run)o.lab.push('Run');
-  o.wp=wv.sort((a,b)=>b-a).slice(0,CH.maxW).reduce((a,b)=>a+b,0);
+  o.wp=wv.reduce((a,b)=>a+b,0);
   o.pts=o.wp+o.sp*CH.sport+o.sb+o.run*CH.run;return o;
 }
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
@@ -2271,8 +2271,8 @@ function chalHow(){
       ${row('Gym session, Pilates or class','10')}
       ${row('Swim, bike, yoga, boxing, rowing, stairs, anything else','5 or 10','5 points for 20 to 39 minutes<br>10 points for 40 minutes or more')}
       ${row('Run or jog','+'+CH.run,'20 minutes or more, on top of its steps')}
-      ${row('Pickleball, padel, tennis, team sport',''+CH.sport,CH.sportMin+' minutes or more, one a day')}</div>
-    <p class="small muted hwn">Your best ${CH.maxW} workouts each day count.</p>
+      ${row('Pickleball, padel, tennis, team sport',''+CH.sport,CH.sportMin+' minutes or more')}</div>
+    <p class="small muted hwn">Every workout counts. No daily limit.</p>
     <h3 class="hwh">Steps</h3><div class="hwb">
       ${row('Every 1,000 steps','1')}
       ${row('10,000 steps','12')}
