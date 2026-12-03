@@ -872,6 +872,8 @@ input,select,textarea{font-size:16px}
 #sheet{overscroll-behavior:contain}
 #sheet .in{overscroll-behavior:contain;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
 html:has(#sheet.on),body:has(#sheet.on){overflow:hidden}
+.pill .todo{margin-left:auto;font-size:11px;font-weight:600;opacity:.85;white-space:nowrap;padding-left:8px}
+.card.qdone{display:flex;justify-content:space-between;align-items:center;background:var(--accent-soft);box-shadow:none}
 /* extra:end */
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -892,7 +894,7 @@ html:has(#sheet.on),body:has(#sheet.on){overflow:hidden}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796284218;
+const BUILD=1796332216;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1446,7 +1448,13 @@ async function initCloud(){
     const localNewer=!freshBoot&&(S.main.updatedAt||0)>((rmain&&rmain.updatedAt)||0);
     let mig=false;
     if(API&&!rmain&&!(S.main.updatedAt>0))applyProfile(PROFILES[apiUser]);
-    if(rmain&&rmain.workouts&&!localNewer){const del=new Set([...(rmain.deleted||[]),...(S.main.deleted||[])]);S.main=rmain;S.main.deleted=[...del];S.main.settings=S.main.settings||{sound:true};mig=migrate()}
+    /* activities are merged, never overwritten: one logged on another device (or in Safari instead of the home screen app) is kept whichever copy is newer */
+    const actMerge=(win,lose,del)=>{const out=(win||[]).filter(a=>a&&!del.has(a.id)),have=new Set(out.map(a=>a.id)),sd=new Set(out.filter(a=>a.type==='Steps').map(a=>a.date)),cut=iso(addDays(new Date(),-21));let n=0;
+      (lose||[]).forEach(a=>{if(!a||!a.id||!a.date||have.has(a.id)||del.has(a.id)||a.date<cut||(a.type==='Steps'&&sd.has(a.date)))return;out.push(a);n++});
+      out.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);return {out,n}};
+    if(rmain&&rmain.workouts&&!localNewer){const del=new Set([...(rmain.deleted||[]),...(S.main.deleted||[])]),mine=S.main.acts;S.main=rmain;S.main.deleted=[...del];S.main.settings=S.main.settings||{sound:true};
+      if(!freshBoot){const m=actMerge(S.main.acts,mine,del);S.main.acts=m.out;if(m.n)mig=true}mig=migrate()||mig}
+    else if(rmain&&rmain.workouts&&localNewer){const del=new Set([...(rmain.deleted||[]),...(S.main.deleted||[])]);S.main.deleted=[...del];S.main.acts=actMerge(S.main.acts,rmain.acts,del).out}
     const del=new Set(S.main.deleted||[]);
     const byId={};rs.forEach(s=>{if(!del.has(s.id))byId[s.id]=s});
     S.sessions.forEach(s=>{if(del.has(s.id))return;if(!byId[s.id]){byId[s.id]=s;saveSession(s)}});
@@ -1531,6 +1539,9 @@ function lastLine(exId,type,short){
   return pre+ls.map(s=>s.r+(type==='t'?'s':'')).join(', ');
 }
 const sessDone=(ds,w)=>S.sessions.some(s=>s.date===ds&&s.workoutId===w);
+/* a gym session that day already counted another way: logged as a Gym activity, or recorded on the watch */
+function dayGym(ds){if((S.main.acts||[]).some(a=>a.date===ds&&a.type==='Gym'&&a.mins>=20))return 'log';const g=GW();
+  if(g&&(g.acts||[]).some(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200&&watchKind(a.type)==='gym'&&!/pilates|yoga/i.test(String(a.type||''))))return 'watch';return ''}
 const pbCount=()=>S.sessions.reduce((n,s)=>n+(s.entries||[]).reduce((m,e)=>m+e.sets.filter(x=>x.pb).length,0),0);
 const SIDE=new Set(['bx-ssr','bx-bors','mx-pal','mx-hksp','bx-hang','bx-kpd','bx-rot','bx-ppu','bx-ccl','bx-ssh','bx-sss','bx-bh','bx-tsu','bx-xss','bx-ssd','bx-kw']);
 const unitOf=(id,t)=>(t==='t'?'seconds':'reps')+(SIDE.has(id)?' each side':'');
@@ -1692,8 +1703,8 @@ function vWeek(){
     return h};
   const rows=DAYS.map((dn,i)=>{
     const d=addDays(mon,i),ds=iso(d),es=(plan[i]||[]).filter(e=>W(e.w));
-    const pills=es.map(e=>{const w=W(e.w),dn2=sessDone(ds,e.w),nm=vName(e.w,e.v)+(e.items?' (edited)':'');planned++;if(dn2)done++;
-      return `<button class="pill ${dn2?'done':''}" style="--c:var(--w${w.c})" data-drag="entry" data-act="entry" data-day="${i}" data-id="${e.id}" data-label="${esc(nm)}" data-c="${w.c}">${ICON.drag}<span class="nm">${esc(nm)}</span>${dn2?'<span class="tick">✓</span>':''}</button>`}).join('');
+    let gymUsed=false;const pills=es.map(e=>{const w=W(e.w);let dn2=sessDone(ds,e.w);if(!dn2&&!w.cls&&!gymUsed&&!S.sessions.some(s=>s.date===ds&&!s.cls)&&dayGym(ds)){dn2=true;gymUsed=true}const nm=vName(e.w,e.v)+(e.items?' (edited)':'');planned++;if(dn2)done++;
+      return `<button class="pill ${dn2?'done':''}" style="--c:var(--w${w.c})" data-drag="entry" data-act="entry" data-day="${i}" data-id="${e.id}" data-label="${esc(nm)}" data-c="${w.c}">${ICON.drag}<span class="nm">${esc(nm)}</span>${dn2?'<span class="tick">✓</span>':ds<=today&&ui.weekOff<=0?'<span class="todo">Tap when done</span>':''}</button>`}).join('');
     return `<div class="day ${ds===today?'today':''}" data-drop="${i}"><div><div class="dn">${dn}</div><div class="dd num">${d.getDate()} ${MON[d.getMonth()]}</div></div>
       <div class="slot">${pills}${extra(ds,es)}${actsOn(ds).map(a=>a.type==='Steps'&&GW()?`<button class="actl st cool" data-act="act-edit" data-id="${a.id}"><span>${ICON.watch}${esc(actLine(a))}</span><i style="width:${Math.min(100,Math.round(a.steps/stepGoal()*100))}%"></i></button>`:`<button class="actl ${a.type==='Steps'?'st':''}" data-act="act-edit" data-id="${a.id}">${esc(actLine(a))}</button>`).join('')}${ds===today&&!actsOn(ds).some(a=>a.type==='Steps')?'<button class="actl st zero" data-act="tray-steps">0 steps</button>':''}${pills||actsOn(ds).length||extra(ds,es)||ds===today?'':'<span class="empty">Rest day</span>'}</div><button class="add" data-act="day-add" data-day="${i}" aria-label="Add a workout to ${dn}">+</button></div>`}).join('');
   const tray=S.main.order.filter(id=>W(id)&&!W(id).old).map(id=>{const w=W(id);return `<button class="chip" style="--c:var(--w${w.c})" data-drag="w" data-w="${id}" data-label="${esc(w.name)}" data-c="${w.c}" data-act="tray">${ICON.drag}<span>${esc(w.name)}</span></button>`}).join('');
@@ -1772,6 +1783,10 @@ function vWorkout(){
     ${items.length?`<div class="card"><h3>${items.length} exercise${items.length>1?'s':''}</h3><div class="xlist">${list}</div></div>`:(w.cls?'':'<div class="card"><p class="muted">No exercises in here yet. Tap Edit to add some.</p></div>')}
     ${w.cls?`<div class="card"><div class="ex-n">${esc(w.cls.name)}</div><p class="small muted" style="margin-top:4px">${w.cls.cardio?'45 minutes of cardio: bike, swim, run, rower, tennis. Tick it off when you are done.':w.cls.gen?'Any 45-minute class: Pilates, Barry\'s, boot camp, yoga, spin. Tick it off when you are done.':'A 45-minute class with your trainer.'}${w.cls.wts?' Tick it off and note your upper, lower and core weights.':w.cls.props?' Tick it off and note the props you used.':''}</p></div>`:''}
     ${from?`<button class="btn danger wide" data-act="entry-del" data-day="${from.day}" data-id="${from.id}">Remove from ${DAYS[from.day]}</button>`:''}
+    ${(()=>{if(!items.length)return '';const td=iso(new Date());let ds=td;if(from&&from.key&&from.day>=0){const x=iso(addDays(new Date(from.key+'T00:00:00'),+from.day));if(x<td)ds=x}
+      const q=S.sessions.find(s=>s.date===ds&&s.workoutId===id&&s.quick),any=S.sessions.some(s=>s.date===ds&&s.workoutId===id),when=ds===td?'today':'on '+DAYS[(parseIso(ds).getDay()+6)%7];
+      const dg=!any&&!w.cls?dayGym(ds):'';if(dg)return `<div class="card qdone"><b>✓ Counted ${when} from ${dg==='watch'?'your watch':'your logged Gym'}</b></div>`;
+      return q?`<div class="card qdone"><b>✓ Marked as done ${when}</b><button class="tlink" data-act="done-undo" data-id="${q.id}">Undo</button></div>`:any?`<div class="card qdone"><b>✓ Done ${when}</b></div>`:`<button class="btn ghost wide" data-act="done-quick" data-w="${id}" data-v="${sc.v}" data-ds="${ds}">✓ Already did it? Mark as done ${when}</button><p class="small muted" style="text-align:center;margin-top:-4px">Or press Start to track your sets and weights as you go.</p>`})()}
     <div class="startbar"><button class="btn wide big" data-act="start" data-w="${id}" data-v="${sc.v}">${ICON.play}${!items.length&&w.cls?(w.cls.cardio?'Log my cardio':w.cls.gen?'Log my class':'Log this class'):'Start '+esc(vName(id,multi?sc.v:null))}</button></div>`;
 }
 
@@ -1835,7 +1850,7 @@ const PTS={workout:15,physio:3,walk:1,mod:1.5,vig:2.1,dayCap:30,maxWorkoutsDay:2
 const VIGT=['Run','Stair climber','Rowing','Swim'],WALKT=['Walk','Treadmill'];
 const stepPts=s=>s>=20000?13:s>=15000?12:s>=12500?11:s>=10000?10:s>=9000?8:s>=8000?7:s>=7000?6:s>=6000?4:s>=5000?3:s>=4000?2:s>=3000?1:0;
 /* a full session scores 15; a short one scores less, and one with nothing ticked scores nothing */
-const workoutPts=s=>{const sets=(s.entries||[]).reduce((n,e)=>n+(e.type==='k'?0:e.sets.length),0);return s.cls||(s.entries||[]).some(e=>e.type==='k')||sets>=8?PTS.workout:sets>=4?10:sets>=1?5:0};
+const workoutPts=s=>{if(s.quick)return 10;const sets=(s.entries||[]).reduce((n,e)=>n+(e.type==='k'?0:e.sets.length),0);return s.cls||(s.entries||[]).some(e=>e.type==='k')||sets>=8?PTS.workout:sets>=4?10:sets>=1?5:0};
 const wkGoal=()=>S.main.settings.wkGoal||100;
 const cardioPts=(type,mins)=>mins>0?Math.max(1,Math.round((VIGT.indexOf(type)>=0?PTS.vig:WALKT.indexOf(type)>=0?PTS.walk:PTS.mod)*Math.sqrt(mins))):0;
 const watchKind=t=>{t=String(t||'').toLowerCase();return /strength|pilates|yoga|weight/.test(t)?'gym':/run|swim|row|stair|hiit|cardio|elliptical/.test(t)?'Run':/walk|hik/.test(t)?'Walk':'Other'};
@@ -1940,12 +1955,13 @@ const chWv=(m,full)=>full||(+m||0)>=40?CH.workout:CH.workout/2;
 const CHFULL=/^(gym|pilates|class|strength)$/i;
 function chalDay(ds){
   const g=GW(),o={pts:0,w:0,sp:0,st:0,sb:0,lab:[],run:0};
-  const gyms=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.cls&&(s.cls.sport||s.cls.walk||CHSTEPY.test(s.cls.pick||'')||CHSTEPY.test(s.cls.name||'')))),sps=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin);
+  const gymLog=(S.main.acts||[]).some(a=>a.date===ds&&a.type==='Gym'&&a.mins>=20);
+  const gyms=S.sessions.filter(s=>s.date===ds&&workoutPts(s)>0&&!(s.quick&&gymLog)&&!(s.cls&&(s.cls.sport||s.cls.walk||CHSTEPY.test(s.cls.pick||'')||CHSTEPY.test(s.cls.name||'')))),sps=S.sessions.filter(s=>s.date===ds&&s.cls&&s.cls.sport&&num(s.cls.mins)>=CH.sportMin);
   const wv=gyms.map(s=>chWv(s.cls?num(s.cls.mins):0,!s.cls||!s.cls.cardio||CHFULL.test(s.cls.pick||'')));let w=gyms.length,sp=sps.length;o.lab=gyms.concat(sps).map(s=>s.cls?clsLabel(s.cls):'Gym');
   const mine=acts().filter(a=>a.date===ds),sa=mine.find(a=>a.type==='Steps');
   const logged=mine.filter(a=>a.type!=='Steps'&&CHSP.indexOf(a.type)<0&&CHNO.indexOf(a.type)<0&&a.mins>=20),games=mine.filter(a=>CHSP.indexOf(a.type)>=0&&a.mins>=CH.sportMin);
   let run=mine.some(a=>a.type==='Run'&&a.mins>=20)||S.sessions.some(s=>s.date===ds&&s.cls&&/^run$/i.test(s.cls.pick||'')&&num(s.cls.mins)>=20);
-  const hadGym=w>0;w+=logged.length;logged.forEach(a=>wv.push(chWv(a.mins,CHFULL.test(a.type))));sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
+  const hadGym=w>0||gymLog;w+=logged.length;logged.forEach(a=>wv.push(chWv(a.mins,CHFULL.test(a.type))));sp+=games.length;logged.concat(games).forEach(a=>o.lab.push(a.type));
   if(g)(g.acts||[]).filter(a=>a.t&&a.t.slice(0,10)===ds&&a.dur>=1200).forEach(a=>{const k=watchKind(a.type),t=String(a.type||'').toLowerCase();
     const nm=chWatchName(t);
     if(/run/.test(t)&&!/walk/.test(t))run=true;
@@ -1959,6 +1975,14 @@ function chalDay(ds){
   o.wp=wv.reduce((a,b)=>a+b,0);
   o.pts=o.wp+o.sp*CH.sport+o.sb+o.run*CH.run;return o;
 }
+/* what a day is worth in the challenge right now, and a plain line saying what a new log earned */
+const chLive=ds=>API&&chIn()&&ds>=CH.from&&ds<=CH.to;
+function chGain(ds,was,a){if(!chLive(ds))return '';const d=chalDay(ds).pts-was;if(d>0)return '+'+d+' challenge point'+(d===1?'':'s');
+  if(!a)return '';const t=a.type||'';
+  if(/^(walk|hike|treadmill)$/i.test(t))return t+'s score through your steps';if(t==='Golf')return 'Golf scores through your steps';
+  if(t==='Run')return 'Runs need 20 minutes for the +2. The steps still count';
+  if(CHSP.indexOf(t)>=0)return (a.mins||0)<CH.sportMin?'Needs '+CH.sportMin+' minutes to score':'';
+  return (a.mins||0)<20?'Needs 20 minutes to score':''}
 let chK=[];try{chK=JSON.parse(localStorage.getItem('sage-cheers')||'[]')||[]}catch(e){}
 function chalMine(){
   const today=iso(new Date()),o={p:0,w:0,s10:0,s15:0,s20:0,t:0,d:[],wd:[],sd:[],k:chK.slice(-6)};{const st=S.main.settings;if(st.chalC){o.c=st.chalC;o.ca=st.chalCa}if(st.chalA){o.a=st.chalA;o.aa=st.chalAa}}
@@ -2108,14 +2132,14 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='gcin')gcGrow()
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='gcin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const f=$('#gcf');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400);setTimeout(gcFit,900)}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gcFit,200)});
-setInterval(()=>{const sh=$('#sheet');if(sh&&sh.style.height&&!(document.activeElement&&document.activeElement.id==='gcin'))gcFit()},800);
+let gcFitT=null;const gcFitOn=()=>{clearInterval(gcFitT);gcFitT=setInterval(()=>{const sh=$('#sheet');if(!$('#sheet .in.gcin')){clearInterval(gcFitT);gcFitT=null;gcFit();return}if(sh.style.height&&!(document.activeElement&&document.activeElement.id==='gcin'))gcFit()},800)};
 document.addEventListener('touchstart',e=>{if(e.target&&e.target.closest&&e.target.closest('#gcbox'))gcFit()},{passive:true});
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='gcin'){setTimeout(gcFit,60);setTimeout(gcFit,400)}});
 function gcOpen(){
   gcDiv=gcNew()?gcSeen():0;gcSel=null;gcRe=null;
   sheet(`<div class="gcwrap"><div class="row between"><h2>Group chat</h2><button class="btn quiet sm" data-act="close">Done</button></div>${window.Notification&&Notification.permission==='default'?'<div class="gcnot" id="gcnot"><span>🔔 Get a buzz when someone posts?</span><button class="btn sm" data-act="notif-on">Turn on</button></div>':''}<div class="gcbox" id="gcbox">${gcList()}</div>
     ${CHN[chMe()]?`<div class="gcre" id="gcre" hidden></div><form class="gcf" id="gcf"><label class="gcph" aria-label="Add a photo"><input type="file" accept="image/*" id="gcfile" hidden>📷</label><textarea class="txt" id="gcin" maxlength="300" rows="1" placeholder="Message everyone" autocomplete="off" enterkeyhint="send"></textarea><button class="btn" type="submit" aria-label="Send">${ICON.send}</button></form>`:''}</div>`);
-  const inn=$('#sheet .in');if(inn)inn.classList.add('gcin');gcFit();gcLoadImgs();
+  const inn=$('#sheet .in');if(inn)inn.classList.add('gcin');gcFit();gcFitOn();gcLoadImgs();
   const b=$('#gcbox'),nl=b.querySelector('.gcnewl');if(nl)b.scrollTop=Math.max(0,nl.offsetTop-80);else b.scrollTop=b.scrollHeight;gcRead();gcFetch();
   clearInterval(gcIv);gcIv=setInterval(()=>{if(!$('#gcbox')){clearInterval(gcIv);gcIv=null;return}if(!document.hidden)gcFetch()},4000);
 }
@@ -2230,7 +2254,7 @@ function vChal(){
   else{const up=inn[mi-1],g=up.p-me.p,n=Math.ceil((g+1)/CH.workout);head=CHN[lead.u]+' is winning';sub=g?`You're ${g} behind ${CHN[up.u]}. ${n} workout${n===1?'':'s'} gets you past.`:`You're level with ${CHN[up.u]}. 1 workout gets you past.`}
   const outs=rows.filter(r=>r.out);
   const one=r=>{const i=inn.indexOf(r),y=yest.indexOf(r.u),mv=r.out||pre||!any?'':y>i?'<span class="up">▲</span>':y<i&&y>=0?'<span class="dn">▼</span>':'';
-    const gap=r.out?'Not joined yet':pre||!any?'Ready':i===0?(inn[1]?'Leader by '+(r.p-inn[1].p):'Leader'):(lead.p-r.p)+' behind '+(lead.me?'you':CHN[lead.u]);
+    const gap=r.out?'Not joined yet':pre||!any?'Ready':i===0?(inn[1]?(r.p>inn[1].p?'Leader by '+(r.p-inn[1].p):'Joint leader'):'Leader'):lead.p===r.p?'Joint leader':(lead.p-r.p)+' behind '+(lead.me?'you':CHN[lead.u]);
     return `<button class="lbr ${r.me?'me':''} ${r.out?'out':''}" data-act="chal-who" data-u="${r.u}"><i class="lbn n${r.out||!any||pre?0:i+1}">${r.out||pre||!any?'–':i+1}</i>${chAva(r.u)}
       <span class="lbm"><span class="row between"><b>${r.me?'You':CHN[r.u]} ${mv}</b><strong class="num">${r.out?'':r.p}</strong></span>
       <span class="lbbar"><i style="width:${r.out?0:Math.max(3,Math.round(100*r.p/mx))}%;background:${chCol(r.u)}"></i></span>
@@ -2307,7 +2331,7 @@ function vHistory(){
   list.forEach(s=>{const d=new Date(s.date+'T00:00:00'),m=MON[d.getMonth()]+' '+d.getFullYear();if(m!==cur){cur=m;h+=`<h3 class="hmon">${m}</h3>`}
     const sets=sessSets(s),pbs=sessPbs(s),mins=sessMins(s),top=(s.entries||[]).slice(0,3).map(e=>`<span><i>${esc(e.name)}</i><b class="num">${setsShort(e)}</b></span>`).join('');
     h+=`<button class="hcard" data-act="sess" data-id="${s.id}" style="--c:var(--w${s.c||1})"><span class="hdate"><small>${DAYS[(d.getDay()+6)%7]}</small><b class="num">${d.getDate()}</b></span>
-      <span class="hbody"><b>${esc(s.name)}${pbs?` <span class="pbm">★ ${pbs} PB${pbs>1?'s':''}</span>`:''}</b><span class="hmeta num">${[sets?sets+' sets':'Class',mins?mins+' min':'',(s.entries||[]).length?(s.entries.length+' exercise'+(s.entries.length>1?'s':'')):''].filter(Boolean).join(' · ')}</span>${top?`<span class="htop">${top}${(s.entries||[]).length>3?`<span><i>and ${s.entries.length-3} more</i><b></b></span>`:''}</span>`:''}</span><span class="hgo" aria-hidden="true">›</span></button>`});
+      <span class="hbody"><b>${esc(s.name)}${pbs?` <span class="pbm">★ ${pbs} PB${pbs>1?'s':''}</span>`:''}</b><span class="hmeta num">${[sets?sets+' sets':s.quick?'Marked as done':'Class',mins?mins+' min':'',(s.entries||[]).length?(s.entries.length+' exercise'+(s.entries.length>1?'s':'')):''].filter(Boolean).join(' · ')}</span>${top?`<span class="htop">${top}${(s.entries||[]).length>3?`<span><i>and ${s.entries.length-3} more</i><b></b></span>`:''}</span>`:''}</span><span class="hgo" aria-hidden="true">›</span></button>`});
   return `<div class="sess-h"><button class="back" data-act="back">‹ Back</button><span class="small muted">${list.length} workout${list.length===1?'':'s'}</span></div>
     <div><h2 style="font-size:26px">Past workouts</h2><p class="small muted">Newest first. Tap one to open it.</p></div>
     ${names.length>1?`<div class="fchips"><button class="${f==='all'?'on':''}" data-act="hist-f" data-f="all">All</button>${names.map(n=>`<button class="${f===n?'on':''}" data-act="hist-f" data-f="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
@@ -2356,7 +2380,7 @@ function vSessView(){
     <div><span class="tag" style="background:var(--w${s.c||1});color:#fff">${DAYS[(d.getDay()+6)%7]} ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}</span><h2 style="font-size:28px;margin-top:8px">${esc(s.name)}</h2></div>
     <div class="tiles">${tiles}</div>
     ${svSum(s.id)}
-    ${cards}${s.cls?`<div class="card"><div class="ex-n">${esc(s.cls.name)}</div><div class="small muted">Class done ✓${s.cls.props?' · used '+esc(propsText(s.cls.props)):''}</div></div>`:''}${!cards&&!s.cls?'<div class="card"><p class="muted">No sets were ticked off in this one.</p></div>':''}
+    ${cards}${s.cls?`<div class="card"><div class="ex-n">${esc(s.cls.name)}</div><div class="small muted">Class done ✓${s.cls.props?' · used '+esc(propsText(s.cls.props)):''}</div></div>`:''}${!cards&&!s.cls?`<div class="card"><p class="muted">${s.quick?'Marked as done, without tracking sets.':'No sets were ticked off in this one.'}</p></div>`:''}
     <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-act="sess" data-id="${i<all.length-1?all[i+1].id:''}" ${i<all.length-1?'':'disabled'}>‹ Older</button><button class="btn ghost" style="flex:1" data-act="sess" data-id="${i>0?all[i-1].id:''}" ${i>0?'':'disabled'}>Newer ›</button></div>
     ${sessExs(s).length?`<button class="btn ghost wide" data-act="save-as" data-id="${s.id}">Save these exercises as a new workout</button>`:''}
     <button class="btn quiet wide" data-act="sess-ask" data-id="${s.id}">Delete this workout</button>`;
@@ -3238,7 +3262,7 @@ function finish(){
   if(!entries.length&&!clsDone){sheet(`<h2>Nothing logged yet</h2><p class="muted">Tick off at least one set or the class to save this workout.</p><button class="btn wide" data-act="close">Keep going</button><button class="btn danger wide" data-act="discard-yes">Discard workout</button>`);return}
   const sess={id:A.id,workoutId:A.workoutId,v:A.v||0,name:A.name,c:A.c,date:A.date,startedAt:A.startedAt,finishedAt:Date.now(),entries};
   if(clsDone){sess.cls={name:clsLabel(A.cls),mins:num(A.cls.mins)};if(A.cls.cardio&&CLSSPORT.indexOf(A.cls.pick)>=0)sess.cls.sport=1;if(A.cls.cardio&&CHSTEPY.test(A.cls.pick||''))sess.cls.walk=1;sess.cls.pick=A.cls.pick;if(A.cls.props){const P=A.cls.props,o={};if((P.kg||[]).length)o.kg=P.kg.slice().sort((a,b)=>a-b);PROPS.forEach(x=>{if(P[x[0]])o[x[0]]=1});if(Object.keys(o).length)sess.cls.props=o;if(o.kg){const st={w:Math.max(...o.kg),r:1};if(A.cls.pb&&A.cls.pb.wt)st.pb=1;entries.push({ex:cwId(A.workoutId,'wt'),name:(X(cwId(A.workoutId,'wt'))||{n:'Class weights'}).n,type:'k',sets:[st]})}}if(A.cls.wts)CW.forEach(k=>{const w=num(A.cls.wts[k]);if(w>0){const st={w,r:1};if(A.cls.pb&&A.cls.pb[k])st.pb=1;entries.push({ex:cwId(A.workoutId,k),name:(X(cwId(A.workoutId,k))||{n:k+' weight'}).n,type:'k',sets:[st]})}})}
-  const before=snap();
+  const before=snap(),chWas=chLive(sess.date)?chalDay(sess.date).pts:0;
   S.sessions.push(sess);S.main.active=null;stopRest();saveSession(sess);saveMain();
   const gain=gained(before);
   const sets=entries.reduce((n,e)=>n+(e.type==='k'?0:e.sets.length),0),vol=entries.reduce((n,e)=>n+(e.type==='w'?e.sets.reduce((m,s)=>m+s.w*s.r,0):0),0),pbs=entries.reduce((n,e)=>n+e.sets.filter(s=>s.pb).length,0);
@@ -3253,7 +3277,7 @@ function finish(){
     ${pbList?`<div class="pbl"><small>Personal bests</small>${pbList}</div>`:''}
     ${COACH()&&coachCfg?'<div class="pbl" id="csum"><small style="color:var(--accent-text)">From your coach</small><div class="cmd"><span class="dots"><i></i><i></i><i></i></span></div></div>':''}
     ${unlockHTML(gain)}
-    <p class="num" style="text-align:center;font-weight:700">+${workoutPts(sess)} week points · ${weekPoints(mondayOf(new Date(sess.date+'T00:00:00'))).total} of ${wkGoal()}</p>
+    <p class="num" style="text-align:center;font-weight:700">${chLive(sess.date)?(chGain(sess.date,chWas)||'Logged')+' · '+chalDay(sess.date).pts+' today':'+'+workoutPts(sess)+' week points · '+weekPoints(mondayOf(new Date(sess.date+'T00:00:00'))).total+' of '+wkGoal()}</p>
     ${LV()?`<p class="small muted num" style="text-align:center">+${(100+sets*5+pbs*50+gain.newB.length*100).toLocaleString()} XP</p>`:''}
     <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-act="sess" data-id="${sess.id}">Review it</button><button class="btn" style="flex:1" data-act="close">Lovely</button></div>
     ${sessExs(sess).length?`<button class="btn quiet wide" data-act="save-as" data-id="${sess.id}">Save these exercises as a new workout</button>`:''}`);
@@ -3510,6 +3534,12 @@ document.addEventListener('click',e=>{
     case 'clear-week':S.main.plans[curKey()]={};if(S.main.starter===curKey())S.main.starter=null;saveMain();render();break;
     case 'open':ui.screen={wk:d.w,v:d.v!=null?+d.v:nextVar(d.w),edit:!!d.edit,from:null};render();$('#main').scrollTop=0;break;
     case 'start':startWorkout(d.w,+d.v);break;
+    case 'done-quick':{const w=W(d.w);if(!w)break;const ds=d.ds||iso(new Date()),v=+d.v||0,was=chLive(ds)?chalDay(ds).pts:0,before=snap();
+      if(S.sessions.some(s=>s.date===ds&&s.workoutId===d.w)){toast('Already done that day');break}
+      const sess={id:uid('s'),workoutId:d.w,v,name:vName(d.w,v),c:w.c,date:ds,startedAt:Date.now(),finishedAt:Date.now(),entries:[],quick:1};
+      S.sessions.push(sess);S.sessions.sort((a,b)=>a.startedAt-b.startedAt);saveSession(sess);saveMain();ui.screen=null;ui.tab='week';render();buzz();
+      {const g=gained(before),cg=chGain(ds,was),msg='Done'+(cg?': '+cg:'');if(markSeen())saveMain();if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">${esc(msg)}</span></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}else toast(msg)}break}
+    case 'done-undo':{S.sessions=S.sessions.filter(x=>x.id!==d.id);S.main.deleted.push(d.id);if(col){const id=d.id;chain=chain.then(()=>col&&col.doc(id).delete()).catch(cloudErr)}saveMain();render();toast('Undone');break}
     case 'quick':startQuick();break;
     case 'quick-force':startQuick(true);break;
     case 'start-any':sheet(`<h2>Start a workout</h2><div class="opts" style="grid-template-columns:1fr"><button class="opt w" style="--c:var(--w3)" data-act="quick">⚡ Quick workout, add exercises as you go</button>${S.main.order.filter(W).map(id=>`<button class="opt w" style="--c:var(--w${W(id).c})" data-act="start-pick" data-w="${id}">${esc(W(id).name)}</button>`).join('')}</div><button class="btn quiet wide" data-act="close">Cancel</button>`);break;
@@ -3598,7 +3628,7 @@ document.addEventListener('click',e=>{
       const before=snap(),a={id:ui.steps.id||uid('a'),type:'Steps',date:ui.steps.date,hs:v.hs,hkm:v.hkm,tkm:v.tkm};
       S.main.acts=(S.main.acts||[]).filter(x=>x.id!==a.id);S.main.acts.push(a);S.main.acts.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);closeSheet();saveMain();render();
       {const g=gained(before);if(markSeen())saveMain();if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">Logged</span></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}else toast('Steps logged')}break}
-    case 'steps-del':S.main.acts=(S.main.acts||[]).filter(x=>x.id!==ui.steps.id);closeSheet();saveMain();render();break;
+    case 'steps-del':S.main.acts=(S.main.acts||[]).filter(x=>x.id!==ui.steps.id);if(ui.steps.id)S.main.deleted.push(ui.steps.id);closeSheet();saveMain();render();break;
     /* cardio and steps */
     case 'act-new':case 'act-edit':{
       const ex=d.act==='act-edit'?(S.main.acts||[]).find(a=>a.id===d.id):null;
@@ -3619,8 +3649,8 @@ document.addEventListener('click',e=>{
     case 'act-save':{if(!ui.act.type){toast('Pick what you did');break}const nmO=ui.act.type==='Other'?String(($('#ac-name')||{}).value||'').trim().slice(0,30):'';if(ui.act.type==='Other'&&!nmO){toast('Type what it was');break}
       const a={id:ui.act.id||uid('a'),type:nmO||ui.act.type,date:$('#ac-date').value,mins:Math.round(num($('#ac-mins').value)),km:num($('#ac-km').value),steps:Math.round(num(String($('#ac-steps').value).replace(/[ ,]/g,'')))};
       if(!a.mins&&!a.km&&!a.steps){toast('Add how many minutes');break}
-      const before=snap();S.main.acts=(S.main.acts||[]).filter(x=>x.id!==a.id);S.main.acts.push(a);S.main.acts.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);closeSheet();saveMain();render();{const g=gained(before);if(markSeen())saveMain();if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">Logged</span></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}else toast('Logged')}break}
-    case 'act-del':S.main.acts=(S.main.acts||[]).filter(x=>x.id!==ui.act.id);closeSheet();saveMain();render();break;
+      const before=snap(),was=chLive(a.date)?chalDay(a.date).pts:0;S.main.acts=(S.main.acts||[]).filter(x=>x.id!==a.id);S.main.acts.push(a);S.main.acts.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);closeSheet();saveMain();if(!ui.screen&&ui.tab==='workouts'){ui.tab='week';const wo=Math.round((mondayOf(parseIso(a.date))-mondayOf(new Date()))/6048e5);if(wo<=0&&wo>-60)ui.weekOff=wo}render();{const g=gained(before),cg=chGain(a.date,was,a),msg='Logged'+(cg?(cg.charAt(0)==='+'?': ':'. ')+cg:'');if(markSeen())saveMain();if(g.newB.length||g.lvl){sheet(`<div style="text-align:center"><span class="tag">${esc(msg)}</span></div>${unlockHTML(g)}<button class="btn wide" data-act="close">Lovely</button>`);confetti(1)}else toast(msg)}break}
+    case 'act-del':S.main.acts=(S.main.acts||[]).filter(x=>x.id!==ui.act.id);if(ui.act.id)S.main.deleted.push(ui.act.id);closeSheet();saveMain();render();break;
     case 'badge':{const cc=calc(),bb=badges(cc).find(x=>x.id===d.id);if(!bb)break;
       sheet(`<div style="text-align:center"><div class="bigm">${medal(bb)}</div><span class="tag" style="margin-top:10px">${bb.done?'Earned':'In progress'}</span><h2 style="font-size:26px">${esc(bb.name)}</h2><p class="muted">${esc(bb.desc)}.</p>
         <p class="num" style="margin-top:8px"><b>${Math.min(bb.cur,bb.goal).toLocaleString()}</b> <span class="muted">of ${bb.goal.toLocaleString()}</span></p></div><button class="btn wide" data-act="close">Close</button>`);break}
@@ -3670,7 +3700,7 @@ document.addEventListener('click',e=>{
     case 'signout-yes':{clearTimeout(mainTimer);const done=()=>{forgetKey();forgetUser();try{localStorage.removeItem(LS);localStorage.removeItem(PALLS);localStorage.removeItem(COACHLS)}catch(e){}location.reload()};if(mainTimer!==null&&col){mainTimer=null;pushMain()}chain.then(done,done);break}
     case 'sound':S.main.settings.sound=!S.main.settings.sound;saveMain();if(!S.main.settings.sound)cancelBeep();b.textContent=S.main.settings.sound?'On':'Off';b.classList.toggle('ghost',!S.main.settings.sound);break;
     case 'reset':sheet(`<h2>Reset everything?</h2><p class="muted">This deletes every logged workout and activity, your plans, your custom exercises and any changes to the workouts. It cannot be undone.</p><button class="btn danger wide" data-act="reset-yes">Yes, delete it all</button><button class="btn wide" data-act="close">Cancel</button>`);break;
-    case 'reset-yes':{const ids=S.sessions.map(s=>s.id),dels=[...(S.main.deleted||[]),...ids];S=defaults();S.main.deleted=dels;migrate();if(col)ids.forEach(id=>{chain=chain.then(()=>col&&col.doc(id).delete()).catch(cloudErr)});stopRest();closeSheet();ui.screen=null;ui.tab='week';saveMain();render();break}
+    case 'reset-yes':{const ids=S.sessions.map(s=>s.id),dels=[...(S.main.deleted||[]),...ids,...(S.main.acts||[]).map(a=>a.id)].slice(-800);S=defaults();S.main.deleted=dels;migrate();if(col)ids.forEach(id=>{chain=chain.then(()=>col&&col.doc(id).delete()).catch(cloudErr)});stopRest();closeSheet();ui.screen=null;ui.tab='week';saveMain();render();break}
     case 'sess':{if(!d.id||!S.sessions.some(x=>x.id===d.id))break;closeSheet();ui.screen={sv:{id:d.id,f:sc&&sc.hist?sc.hist.f:sc&&sc.sv?sc.sv.f:'all'}};render();$('#main').scrollTop=0;break}
     case 'sl-step':{const el=$('#slv'),b=$('[data-act="sl-save"]');if(!b)break;const v=Math.max(0,Math.min(16,(+b.dataset.v)+(+d.n)));ui.slv=v;b.dataset.v=v;if(el)el.textContent=hrs(v);break}
     case 'sl-save':setLog(iso(new Date()),{sl:+d.v});ui.slEdit=false;ui.slv=null;saveMain();render();toast('Sleep logged');break;
