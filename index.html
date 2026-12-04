@@ -894,7 +894,7 @@ html:has(#sheet.on),body:has(#sheet.on){overflow:hidden}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BUILD=1796332216;
+const BUILD=1796371638;
 const LS='sage-training-v1';
 /* look: follows the phone unless the person picks light or dark; remembered on this device */
 const THEMELS='sage-theme-v1';let theme='auto';try{theme=localStorage.getItem(THEMELS)||'auto'}catch(e){}
@@ -1443,7 +1443,7 @@ async function initCloud(){
     let rmain=null;const rs=[];
     let gdoc=null,cdoc=null;snap.docs.forEach(d=>{const x=clone(d.data());if(d.id==='main')rmain=x;else if(d.id==='garmin')gdoc=x;else if(d.id==='coach')cdoc=x;else if(d.id.indexOf('s-')===0)rs.push(x)});
     if(API&&!ui.coachBusy){if(cdoc&&Array.isArray(cdoc.msgs))S.coach=cdoc;else delete S.coach}
-    if(gdoc&&gdoc.days)S.garmin=gdoc;else if(API)delete S.garmin;
+    if(gdoc&&gdoc.days)S.garmin=gdoc;else if(API)delete S.garmin;chalSoon();
     col=c;retries=0;
     const localNewer=!freshBoot&&(S.main.updatedAt||0)>((rmain&&rmain.updatedAt)||0);
     let mig=false;
@@ -2010,7 +2010,7 @@ async function chalSync(force){
   try{
     const me=chIn()?chalMine():{off:1};if(S.main.settings.hostMute)me.hm=1;const js=JSON.stringify(me);
     if(js!==chSent){await api({op:'boardset',json:js});chSent=js}
-    if(Date.now()-chAt>(force?8000:60000)){
+    if(Date.now()-chAt>(force?8000:25000)){
       const before=chalRows(1).map(r=>r.u),old=JSON.stringify(chBoard),j=await api({op:'board'}),nb={};gcFetch();(j.docs||[]).forEach(d=>{if(CHN[d.id])try{nb[d.id]=JSON.parse(d.json)}catch(e){}});
       chBoard=nb;chAt=Date.now();try{localStorage.setItem('sage-board',JSON.stringify(nb))}catch(e){}
       const after=chalRows(1).map(r=>r.u),i0=before.indexOf(chMe()),i1=after.indexOf(chMe()),on=iso(new Date())>=CH.from;
@@ -2026,6 +2026,8 @@ async function chalSync(force){
   chBusy=false;
 }
 function chalSoon(){clearTimeout(chT);chT=setTimeout(()=>chalSync(),4000)}
+/* keep my score and everyone else's fresh while the app is open, not only when it is reopened */
+setInterval(()=>{if(!document.hidden)chalSync()},30000);
 
 
 /* phone notifications through OneSignal (only on the real site, for people in the group) */
