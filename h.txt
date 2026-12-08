@@ -1,0 +1,239 @@
+/* picks a line the group hasn't heard lately: each pool remembers what it has used until it runs out */
+var HOST_USED = null;
+function hostPick_(a, key) {
+  if (!key || !HOST_USED) return a[Math.floor(Math.random() * a.length)];
+  var used = HOST_USED[key] || [], free = [], j;
+  for (j = 0; j < a.length; j++) if (used.indexOf(j) < 0) free.push(j);
+  if (!free.length) { used = used.slice(-1); for (j = 0; j < a.length; j++) if (used.indexOf(j) < 0) free.push(j); }
+  var k = free[Math.floor(Math.random() * free.length)];
+  used.push(k); HOST_USED[key] = used.slice(-40); return a[k];
+}
+function hostDayIdx_(ds) { return Math.round((new Date(ds + 'T12:00:00Z') - new Date(HOST_FROM + 'T12:00:00Z')) / 864e5); }
+function hostBoards_() {
+  var out = {};
+  sageRead_('board__').forEach(function (d) { if (!SAGE_NAMES[d.id]) return; try { var b = JSON.parse(d.json); if (b && typeof b.p === 'number' && !b.off) out[d.id] = b; } catch (e) {} });
+  return out;
+}
+function hostRank_(B) { return Object.keys(B).sort(function (a, b) { return (B[b].p - B[a].p) || (a < b ? -1 : 1); }); }
+var HOST_SC = {};
+function hostSteps_(u, ds) { try { if (!HOST_SC[u]) HOST_SC[u] = sageStepsAll_(u); var s = HOST_SC[u][ds]; return s ? s.s : 0; } catch (e) { return 0; } }
+function hostPost_(text, push) {
+  var cur = sageRead_('chat__').filter(function (d) { return d.id === 'host'; })[0], arr = [];
+  try { arr = cur ? JSON.parse(cur.json) || [] : []; } catch (e) {}
+  arr.push({ t: String(text).slice(0, 900), ts: Date.now() }); arr = arr.slice(-40);
+  sageWrite_('chat__host', JSON.stringify(arr));
+  push = push || String(text).split('\n')[0];
+  if (push) {
+    var B = {}; sageRead_('board__').forEach(function (d) { try { B[d.id] = JSON.parse(d.json); } catch (e) {} });
+    var to = Object.keys(SAGE_NAMES).filter(function (u) { return !(B[u] && B[u].hm); });
+    if (to.length) try { sageOsSend_(to, '😎 Gazza', String(push).slice(0, 180), 'host'); } catch (e) {}
+  }
+}
+function hostState_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('host_state') || '{}') || {}; } catch (e) { return {}; } }
+function hostSave_(s) { PropertiesService.getScriptProperties().setProperty('host_state', JSON.stringify(s)); }
+
+/* who's on top, saying so properly when it's a tie */
+function hostLead_(B, rank) {
+  var lead = rank[0], top = rank.filter(function (u) { return B[u].p === B[lead].p; }), p = B[lead].p;
+  if (top.length > 1) {
+    var n = top.map(function (u) { return SAGE_NAMES[u]; }), who = n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ');
+    return '👑 ' + hostPick_([who + ' are joint leaders on ' + p + '. Nobody blink.', who + ' are locked together on ' + p + '. Someone go for a walk.', 'Dead heat at the top: ' + who + ', all on ' + p + '.', who + ' share the lead on ' + p + '. Sharing is not caring.'], 'tie');
+  }
+  var L = SAGE_NAMES[lead], R = rank[1] ? SAGE_NAMES[rank[1]] : '', gap = rank[1] ? p - B[rank[1]].p : 0;
+  if (!R) return '👑 ' + L + ' leads on ' + p + '.';
+  if (gap <= 5) return '👑 ' + hostPick_([L + ' leads on ' + p + ', but only ' + gap + ' ahead of ' + R + '. Breathing down their neck.', L + ' on top with ' + p + '. ' + R + ' is ' + gap + ' back and can smell it.', 'Just ' + gap + ' between ' + L + ' and ' + R + ' at the top. ' + L + ' has it on ' + p + ', for now.', L + ' is hanging on. ' + p + ' points, ' + R + ' ' + gap + ' behind.', 'It\'s ' + L + ' by ' + gap + ' over ' + R + '. A walk to the shops would change that.'], 'leadc');
+  return '👑 ' + hostPick_([L + ' leads on ' + p + ', ' + gap + ' clear of ' + R + '.', L + ' out in front on ' + p + '. ' + R + ' is ' + gap + ' back.', 'Still ' + L + '\'s to lose: ' + p + ' points, ' + gap + ' up on ' + R + '.', L + ' has ' + p + ' and a ' + gap + ' point cushion over ' + R + '.', 'Top of the tree: ' + L + ' on ' + p + '. ' + R + ' needs ' + gap + ' to catch up.', L + ' sits on ' + p + '. The gap to ' + R + ' is ' + gap + '.'], 'lead');
+}
+/* the stories of the day: each returns a line, or nothing when there's no story. The wrap picks a different mix each night. */
+function hostSegs_(B, rank, ds, noSteps) {
+  var i = hostDayIdx_(ds), N = function (u) { return SAGE_NAMES[u]; }, P = function (u) { return B[u].p; };
+  var today = function (u) { var d = B[u].d || []; return d.length > i ? d[i] || 0 : 0; };
+  var list = function (us) { var n = us.map(N); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
+  var ord = function (k) { return k + ordSuffix_(k); }, left = hostDayIdx_(HOST_TO) - i, seg = {};
+  seg.battle = function () {
+    var best = null; for (var k = 1; k < Math.min(rank.length - 1, 9); k++) { var g = P(rank[k]) - P(rank[k + 1]); if (g <= 6 && (!best || g < best.g)) best = { a: rank[k], b: rank[k + 1], g: g, r: k + 1 }; }
+    if (!best) return null; var a = N(best.a), b = N(best.b);
+    if (!best.g) return hostPick_(['⚔️ ' + a + ' and ' + b + ' are dead level on ' + P(best.a) + '. Somebody do a star jump.', '⚔️ Nothing between ' + a + ' and ' + b + ', both on ' + P(best.a) + '. First one to the letterbox wins.', '⚔️ ' + a + ' v ' + b + ': level on ' + P(best.a) + '. I\'m selling tickets.'], 'bat0');
+    return hostPick_(['⚔️ ' + a + ' and ' + b + ' are split by ' + best.g + '. One workout flips it.', '⚔️ Only ' + best.g + ' between ' + a + ' in ' + ord(best.r) + ' and ' + b + ' in ' + ord(best.r + 1) + '. This is getting personal.', '⚔️ ' + b + ' is ' + best.g + ' behind ' + a + '. That\'s a lap of the block.', '⚔️ Battle for ' + ord(best.r) + ': ' + a + ' holds it by ' + best.g + ' from ' + b + '.', '⚔️ ' + a + ', check your mirrors. ' + b + ' is ' + best.g + ' back.'], 'bat');
+  };
+  seg.best = function () {
+    var u = rank.slice().sort(function (a, b) { return today(b) - today(a); })[0], v = u ? today(u) : 0; if (!v) return null;
+    return hostPick_(['💥 Day of the day: ' + N(u) + ' with ' + v + ' points.', '💥 ' + N(u) + ' put up ' + v + ' today. Nobody did more.', '💥 Biggest haul today goes to ' + N(u) + ': ' + v + '.', '💥 ' + v + ' points for ' + N(u) + ' today. Show-off.', '💥 ' + N(u) + ' went large today. ' + v + ' points.', '💥 Today belonged to ' + N(u) + ', ' + v + ' points banked.'], 'best');
+  };
+  seg.steps = function () {
+    if (noSteps) return null; var su = null, sn = 0; rank.forEach(function (u) { var x = hostSteps_(u, ds); if (x > sn) { sn = x; su = u; } }); if (!su || sn < 5000) return null; var t = sn.toLocaleString();
+    return hostPick_(['👟 Step champ: ' + N(su) + ', ' + t + '.', '👟 ' + N(su) + '\'s legs did overtime: ' + t + ' steps.', '👟 ' + t + ' steps for ' + N(su) + '. Someone check their shoes.', '👟 Most steps today: ' + N(su) + ' on ' + t + '. Where are you even going?', '👟 ' + N(su) + ' walked ' + Math.round(sn * 0.00075) + ' km today. ' + t + ' steps.', '👟 ' + N(su) + ' tops the pedometer with ' + t + '.'], 'steps');
+  };
+  seg.group = function () {
+    if (noSteps) return null; var tot = 0; rank.forEach(function (u) { tot += hostSteps_(u, ds); }); var km = Math.round(tot * 0.00075); if (km < 20) return null;
+    var cmp = km < 45 ? 'a marathon, shared between ' + rank.length + ' of you' : km < 80 ? 'Melbourne to Geelong' : km < 120 ? 'Melbourne to Ballarat' : km < 160 ? 'Melbourne to Bendigo' : km < 280 ? 'Melbourne to Lakes Entrance, nearly' : 'a decent chunk of the way to Sydney';
+    return hostPick_(['🌏 Between you: ' + tot.toLocaleString() + ' steps today, about ' + km + ' km. That\'s ' + cmp + '.', '🌏 Group total today: ' + km + ' km on foot. ' + cmp.charAt(0).toUpperCase() + cmp.slice(1) + '.', '🌏 Together you walked ' + km + ' km today. Roughly ' + cmp + '.'], 'group');
+  };
+  seg.mover = function (prev) {
+    if (!prev) return null; var m = null, mv = 0; rank.forEach(function (u, k) { if (prev[u] && prev[u] - (k + 1) > mv) { mv = prev[u] - (k + 1); m = u; } }); if (!m) return null; var r = ord(rank.indexOf(m) + 1);
+    return hostPick_(['📈 On the move: ' + N(m) + ', up ' + mv + ' to ' + r + '.', '📈 ' + N(m) + ' climbed ' + mv + ' spot' + (mv > 1 ? 's' : '') + ' today. Now ' + r + '.', '📈 Big mover: ' + N(m) + ' jumps to ' + r + '.', '📈 ' + N(m) + ' is up to ' + r + '. Elbows out.'], 'mover');
+  };
+  seg.slide = function (prev) {
+    if (!prev) return null; var m = null, mv = 0; rank.forEach(function (u, k) { if (prev[u] && (k + 1) - prev[u] > mv) { mv = (k + 1) - prev[u]; m = u; } }); if (!m || mv < 2) return null; var r = ord(rank.indexOf(m) + 1);
+    return hostPick_(['📉 ' + N(m) + ' slipped ' + mv + ' to ' + r + '. Happens to the best of us. And to ' + N(m) + '.', '📉 ' + N(m) + ' is sliding, down ' + mv + ' to ' + r + '. Tomorrow\'s a good day to fix that.', '📉 Tough day at the office for ' + N(m) + ': down to ' + r + '.'], 'slide');
+  };
+  seg.streak = function () {
+    var bu = null, bn = 0; rank.forEach(function (u) { var d = B[u].d || [], n = 0; for (var j = Math.min(i, d.length - 1); j >= 0 && (d[j] || 0) >= 10; j--) n++; if (n > bn) { bn = n; bu = u; } }); if (bn < 3) return null;
+    return hostPick_(['🔥 ' + N(bu) + ' has scored 10 or more for ' + bn + ' days straight.', '🔥 ' + bn + ' days in a row of double figures for ' + N(bu) + '. Machine.', '🔥 Streak watch: ' + N(bu) + ', ' + bn + ' days without a quiet one.', '🔥 ' + N(bu) + ' hasn\'t had an off day in ' + bn + '. Suspicious.'], 'streak');
+  };
+  seg.podium = function () {
+    if (rank.length < 4) return null; var g = P(rank[2]) - P(rank[3]); if (g > 25 || g < 1) return null;
+    return hostPick_(['🥉 ' + N(rank[3]) + ' is ' + g + ' off the podium. ' + N(rank[2]) + ', look behind you.', '🥉 Bronze is ' + N(rank[2]) + '\'s for now. ' + N(rank[3]) + ' wants it and is ' + g + ' away.', '🥉 Podium watch: ' + list(rank.slice(0, 3)) + '. ' + N(rank[3]) + ' is next in line, ' + g + ' back.'], 'podium');
+  };
+  seg.chase = function () {
+    if (rank.length < 2) return null; var g = P(rank[0]) - P(rank[1]); if (g < 6 || g > 60) return null; var w = Math.ceil(g / 10);
+    return hostPick_(['🎯 ' + N(rank[1]) + ' needs ' + g + ' to take the lead. That\'s ' + w + ' workout' + (w > 1 ? 's' : '') + ' or about ' + g + ',000 steps.', '🎯 The maths for ' + N(rank[1]) + ': ' + g + ' points to hit the front.', '🎯 ' + g + ' is the number. That\'s what ' + N(rank[1]) + ' has to find to catch ' + N(rank[0]) + '.'], 'chase');
+  };
+  seg.trained = function () {
+    var us = rank.filter(function (u) { return (B[u].wl || []).some(function (x) { return x[0] === ds; }); }); if (!us.length) return null;
+    var one = us[Math.floor(Math.random() * us.length)], w = String(((B[one].wl || []).filter(function (x) { return x[0] === ds; })[0] || [])[1] || 'workout').toLowerCase();
+    if (us.length === 1) return hostPick_(['🏋️ Only ' + N(one) + ' trained today (' + w + '). The rest of you: thoughts and prayers.', '🏋️ One workout on the board today and it\'s ' + N(one) + '\'s ' + w + '. Lonely at the gym.'], 'tr1');
+    return hostPick_(['🏋️ ' + us.length + ' of you trained today. ' + N(one) + ' went with ' + w + '.', '🏋️ Workouts logged today: ' + us.length + '. Shout-out to ' + N(one) + ' for the ' + w + '.', '🏋️ ' + list(us.slice(0, 3)) + (us.length > 3 ? ' and ' + (us.length - 3) + ' more' : '') + (us.length === 2 ? ' both' : ' all') + ' got a session in.', '🏋️ Spotted: ' + N(one) + ' getting a ' + w + ' session in. ' + (us.length - 1) + ' other' + (us.length > 2 ? 's' : '') + ' trained too.'], 'tr');
+  };
+  seg.zero = function () {
+    var z = rank.filter(function (u) { return today(u) === 0; }); if (!z.length || z.length > rank.length - 2) return null; var q = N(z[Math.floor(Math.random() * z.length)]);
+    return hostPick_(['📡 Haven\'t heard a peep from ' + q + ' today. Blink twice if you need help.', '🔦 Search party out for ' + q + '. Last seen near a couch.', '😴 ' + z.length + ' of you are on zero today. I see you. I see all of you.', '📡 ' + q + ', the app works both ways you know.', '😴 Nothing on the board today from ' + list(z.slice(0, 3)) + (z.length > 3 ? ' and friends' : '') + '.', '🛋️ ' + q + ' is having a rest day. A long one.', '📵 ' + q + ' hasn\'t opened Sage today. Your steps are waiting, mate.'], 'zero');
+  };
+  seg.pace = function () {
+    if (i < 3 || left < 3) return null; var u = rank[0], proj = Math.round(P(u) / (i + 1) * (i + 1 + left));
+    return hostPick_(['📊 At this pace ' + N(u) + ' finishes on about ' + proj + '. That\'s the number to beat.', '📊 Gazza\'s calculator says ' + N(u) + ' is tracking for ' + proj + ' by the 23rd.', '📊 Projected winner if nothing changes: ' + N(u) + ', roughly ' + proj + '. So change something.'], 'pace');
+  };
+  seg.count = function () {
+    if (left === 11) return '📆 Halfway. ' + (left) + ' days to go and it\'s still anyone\'s.';
+    if (left === 7) return '📆 One week left. This is where it gets won.';
+    if (left === 3) return '📆 Three days to go. Empty the tank.';
+    if (left === 1) return '📆 Last full day tomorrow. Leave nothing in the shoes.';
+    if (left === 0) return '📆 Final day. It closes at midnight.';
+    return null;
+  };
+  seg.spoon = function () {
+    if (rank.length < 5 || i < 2) return null; var u = rank[rank.length - 1], g = P(rank[rank.length - 2]) - P(u); if (u === 'mac') return null;
+    return hostPick_(['🥄 ' + N(u) + ' is holding everyone else up. From the bottom. ' + (left + 1) + ' days to fix it.', '🥄 Wooden spoon watch: ' + N(u) + ', ' + g + ' behind ' + N(rank[rank.length - 2]) + '. Very catchable.', '🥄 ' + N(u) + ' is in last, which is still ahead of everyone who didn\'t enter.'], 'spoon');
+  };
+  seg.types = function () {
+    if (i < 2) return null; var t = {}; rank.forEach(function (u) { var ws = B[u].ws || {}; Object.keys(ws).forEach(function (k) { t[k] = (t[k] || 0) + ws[k]; }); });
+    var ks = Object.keys(t).sort(function (a, b) { return t[b] - t[a]; }); if (ks.length < 2) return null;
+    return hostPick_(['🧮 Stat nobody asked for: ' + t[ks[0]] + ' ' + ks[0].toLowerCase() + ' sessions and ' + t[ks[1]] + ' of ' + ks[1].toLowerCase() + ' so far this month.', '🧮 The group\'s favourite workout is ' + ks[0].toLowerCase() + ', ' + t[ks[0]] + ' times and counting.', '🧮 Rarest workout on the board: ' + ks[ks.length - 1].toLowerCase() + '. Be brave.'], 'types');
+  };
+  return seg;
+}
+/* choose a fresh mix: stories not told in the last couple of posts go first */
+function hostMix_(seg, order, S, n, prev) {
+  var recent = S.segs || [], fresh = order.filter(function (k) { return recent.indexOf(k) < 0; }), stale = order.filter(function (k) { return recent.indexOf(k) >= 0; });
+  var sh = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }); };
+  var out = [], used = [];
+  sh(fresh).concat(stale).forEach(function (k) { if (out.length >= n) return; var l = null; try { l = seg[k](prev); } catch (e) {} if (l) { out.push(l); used.push(k); } });
+  S.segs = recent.concat(used).slice(-7);
+  return out;
+}
+/* banter: Mac is the running gag, but not every night */
+function hostMac_(B, rank) {
+  var i = rank.indexOf('mac'); if (i < 0) return '';
+  var gap = i > 0 ? B[rank[0]].p - B.mac.p : 0, r = (i + 1) + ordSuffix_(i + 1);
+  if (i === 0) return hostPick_(['Mac is leading. I have requested a drug test.', 'Mac on top. Enjoy the view mate, it never lasts.', 'Mac leads. First time for everything.', 'Mac in first. I checked twice. Still can\'t believe it.', 'Mac is winning. I\'d like to formally apologise for everything I\'ve said. I won\'t, but I\'d like to.', 'Mac out in front. Somebody check he hasn\'t strapped the phone to the dog.'], 'mac1');
+  return hostPick_(['Mac sits ' + r + '. Somewhere an orangutan is doing more cardio.', 'Mac, your Garmin called. It\'s bored.', 'Spotted: Mac, near a gym. Unconfirmed.', 'Mac is ' + gap + ' behind. That\'s a lot of steps, champ.', 'Breaking: Mac has been seen stretching. Just stretching. For an hour.',
+    'Mac\'s in ' + r + '. He says he\'s "pacing himself".', 'Mac update: still ' + r + ', still talking a big game.', 'I asked Mac for a comment on being ' + r + '. He was on the couch.', 'Mac reckons he\'s saving it for a late charge. So was the Titanic.', 'Mac counted the walk to the fridge today. Twice.', 'Mac\'s watch buzzed to say "move". He moved the watch.', 'Reminder that Mac is ' + gap + ' off the lead and fully hydrated.', 'Mac is in ' + r + '. The monkey emoji is doing a lot of heavy lifting.', 'Scientists confirm Mac has legs. Further testing needed on whether they work.', 'Mac: ' + r + '. Banter: 1st.', 'Mac asked if golf cart kilometres count. They do not.'], 'mac');
+}
+function hostJab_(B, rank, i) {
+  if (rank.indexOf('mac') >= 0 && i % 2 === 0) { var m = hostMac_(B, rank); return m ? '🦧 ' + m : ''; }
+  var L = SAGE_NAMES[rank[0]], Z = SAGE_NAMES[rank[rank.length - 1]], M = SAGE_NAMES[rank[Math.floor(rank.length / 2)]];
+  return hostPick_(['🎤 ' + L + ', being in front just means everyone can see your back.', '🎤 ' + L + ' has gone quiet in the chat. That\'s what confidence looks like.', '🎤 ' + M + ' is sitting mid-table like it\'s a strategy.', '🎤 Word is ' + L + ' walks laps of the lounge room at night. I respect it.', '🎤 ' + Z + ', the only way is up. Truly. There is nowhere else to go.', '🎤 ' + M + ': not winning, not losing, just vibing.', '🎤 I\'ve seen the step counts. Some of you own cars and it shows.', '🎤 ' + L + ' is winning and hasn\'t mentioned it once. Sure.', '🎤 Half of you are one good day from the podium. The other half know who they are.', '🎤 If ' + L + ' wins this I want to see the shoes.'], 'jab');
+}
+/* a short lunchtime line: one story and a nudge, never a second wrap */
+function hostCheckin_(push, S0) {
+  var B = hostBoards_(), rank = hostRank_(B); if (!rank.length) return;
+  var S = S0 || hostState_(); HOST_USED = S.used = S.used || {};
+  var ds = Utilities.formatDate(new Date(), HOST_TZ, 'yyyy-MM-dd'), i = hostDayIdx_(ds), seg = hostSegs_(B, rank, ds, false);
+  var body = hostMix_(seg, ['steps', 'trained', 'battle', 'chase', 'zero', 'podium', 'count', 'streak'], S, push ? 2 : 1, null);
+  if (push) body.unshift(hostLead_(B, rank));
+  if (!body.length) body.push(hostLead_(B, rank));
+  var open = hostPick_(['🎙️ Lunchtime from the commentary box.', '🎙️ Midday mail from Gazza.', '🎙️ Gazza here. I\'ve had a sandwich and a look at the board.', '🎙️ Half-time report.', '🎙️ Quick one from Gazza.', '🎙️ Gazza, live from the couch.', '🎙️ Lunch break. Eyes on the board.', '🎙️ Midday check. Nobody panic.', '🎙️ Gazza\'s lunchtime whisper.', '🎙️ The day\'s half gone. Here\'s where we are.'], 'noonh');
+  var nudge = hostPick_(['Plenty of day left.', 'The afternoon is wide open.', 'A walk after work is worth more than you think.', 'Stairs exist. Just saying.', 'Whoever moves this arvo moves up.', 'Lunch walks count double. They don\'t, but go anyway.', 'Park further away. Gazza\'s orders.', 'It\'s not over until midnight.', 'Somebody surprise me.', 'Phones in pockets, people. Steps don\'t count from the desk.'], 'nudge');
+  hostPost_([open].concat(body).concat([nudge]).join('\n'), body[0].replace(/^\S+ /, ''));
+  if (!S0) hostSave_(S);
+}
+function hostShout() { hostCheckin_(true); }
+function hostPushCheck() { Logger.log(PropertiesService.getScriptProperties().getProperty('os_last')); }
+function hostTick() {
+  /* one run at a time, so a manual run and the timer can never double-post */
+  var lk = LockService.getUserLock(); if (!lk.tryLock(5000)) return;
+  try { hostTick_(); } finally { lk.releaseLock(); }
+}
+function hostTick_() {
+  var now = new Date(), ds = Utilities.formatDate(now, HOST_TZ, 'yyyy-MM-dd'), hr = +Utilities.formatDate(now, HOST_TZ, 'H'), dow = +Utilities.formatDate(now, HOST_TZ, 'u');
+  var S = hostState_(); if (S.day !== ds) { S.day = ds; S.live = 0; }
+  HOST_SC = {}; HOST_USED = S.used = S.used || {};
+  {
+    /* the winner, the morning after it ends */
+    if (ds > HOST_TO) { if (!S.final && hr >= 9) { var Bf = hostBoards_(), rf = hostRank_(Bf); if (rf.length) { var w = rf[0]; hostPost_('🏆 IT\'S OVER. ' + SAGE_NAMES[w] + ' wins the December Challenge with ' + Bf[w].p + ' points. ' + (rf[1] ? SAGE_NAMES[rf[1]] + ' takes silver on ' + Bf[rf[1]].p + '. ' : '') + 'Every single one of you moved more this month than you would have. Proud of you. Now go and eat something.', '🏆 ' + SAGE_NAMES[w] + ' wins the December Challenge!'); } S.final = 1; } hostSave_(S); return; }
+    if (ds < HOST_FROM) { hostSave_(S); return; }
+    var B = hostBoards_(), rank = hostRank_(B), i = hostDayIdx_(ds);
+    /* day one kick-off */
+    if (!S.kick && hr >= 7) { hostPost_('🎙️ Good morning and welcome to the Sage December Challenge. I\'m Gazza, your host 😎. I\'ll keep score, hand out awards every Sunday night and stir the pot. Everyone starts on zero. Steps count every day, workouts are 10. Let\'s go.', 'The December Challenge starts today. Everyone on zero. 👟'); S.kick = 1; hostSave_(S); }
+    if (!rank.length) { hostSave_(S); return; }
+    var lead = rank[0];
+    /* big moments: daytime only, at most 2 a day, no buzz */
+    if (hr >= 8 && hr < 21) try {
+      if (S.leader && S.leader !== lead && B[lead].p > 0 && (!B[S.leader] || B[lead].p > B[S.leader].p) && S.live < 3) {
+        var nl = SAGE_NAMES[lead], ol = SAGE_NAMES[S.leader];
+        hostPost_(hostPick_(['👑 New leader! ' + nl + ' has taken top spot from ' + ol + '. ' + ol + ', I\'d be putting my shoes on.',
+          '🚨 Changing of the guard. ' + nl + ' is now leading. ' + ol + ' has been very quiet about this.',
+          '👑 ' + nl + ' is the new number one. Enjoy it. History says it won\'t last.',
+          '🚨 ' + ol + ' has been knocked off. ' + nl + ' leads on ' + B[lead].p + '.',
+          '👑 Lead change! ' + nl + ' goes past ' + ol + '. No indicator, nothing.',
+          '🚨 ' + nl + ' just took the lead. ' + ol + ', your move.',
+          '👑 We have a new leader and it\'s ' + nl + '. ' + ol + ' drops to chasing.',
+          '🚨 ' + ol + ' blinked. ' + nl + ' is in front.'], 'newlead'), null); S.live++; }
+      S.leader = lead;
+      S.big = S.big || {};
+      rank.forEach(function (u) {
+        if (S.live >= 3) return;
+        var st = hostSteps_(u, ds), k = u + ds;
+        if (st >= 20000 && !S.big[k]) { S.big[k] = 1; S.live++; hostPost_(hostPick_(['🚀 ' + SAGE_NAMES[u] + ' has cracked 20,000 steps today. That\'s +25 points and probably a blister.', '👟 20k club: ' + SAGE_NAMES[u] + '. Are you OK? Do you need a lift home?', '🚀 20,000 steps for ' + SAGE_NAMES[u] + '. That\'s 15 km. On purpose.', '👟 ' + SAGE_NAMES[u] + ' just went past 20k for the day. Somebody hide their shoes.', '🚀 ' + SAGE_NAMES[u] + ': 20,000 and counting. +25 in the bank.', '👟 Big day out for ' + SAGE_NAMES[u] + ', 20k steps done.'], 'big20'), null); }
+        var w7 = B[u].wk7 || 0, kw = 'w' + u;
+        if (w7 > (S.big[kw] || 0) && S.live < 3) { S.big[kw] = w7; S.live++; hostPost_(hostPick_(['🔥 ' + SAGE_NAMES[u] + ' just hit 7 days in a row of 10,000+ steps. +15 bonus. Consistency is very attractive.', '🔥 A full week of 10k days for ' + SAGE_NAMES[u] + '. That\'s the +15 bonus.', '🔥 ' + SAGE_NAMES[u] + ' banks the weekly bonus: seven straight days over 10,000. +15.'], 'wk7'), null); }
+      });
+      hostSave_(S);
+    } catch (e) { console.log('host live: ' + e); hostSave_(S); } else S.leader = lead;
+    /* lunchtime check-in, no buzz */
+    if (hr >= 12 && hr < 15 && S.noon !== ds) { S.noon = ds; hostSave_(S); try { hostCheckin_(false, S); } catch (e) { console.log('host noon: ' + e); } }
+    /* the nightly wrap at 9pm, Sunday it's the awards instead */
+    if (hr >= 21 && S.night !== ds) {
+      S.night = ds; hostSave_(S);
+      var prev = S.ranks || {}, lines = [], dayPts = function (u) { var d = B[u].d || []; return d.length > i ? d[i] || 0 : 0; };
+      if (dow === 7) {
+        var wk = [], from = Math.max(0, i - 6);
+        rank.forEach(function (u) { var d = B[u].d || [], tot = 0, best = 0, run = 0; for (var j = from; j <= i; j++) { var v = d[j] || 0; tot += v; best = Math.max(best, v); } for (var j2 = i; j2 >= 0 && (d[j2] || 0) > 0; j2--) run++; var st = 0; for (var j3 = from; j3 <= i; j3++) st += hostSteps_(u, Utilities.formatDate(new Date(new Date(HOST_FROM + 'T12:00:00Z').getTime() + j3 * 864e5), 'UTC', 'yyyy-MM-dd')); wk.push({ u: u, tot: tot, best: best, run: run, st: st, up: S.wkRanks && S.wkRanks[u] ? S.wkRanks[u] - (rank.indexOf(u) + 1) : 0 }); });
+        var top = function (k) { return wk.slice().sort(function (a, b) { return b[k] - a[k]; }).filter(function (x) { return x[k] > 0; })[0]; };
+        var wt = top('tot'), up = top('up'), sk = top('st'), rn = top('run'), bd = top('best');
+        lines.push('🏆 SUNDAY NIGHT AWARDS 🏆');
+        lines.push('👑 Leader: ' + SAGE_NAMES[lead] + ' on ' + B[lead].p + ' points.');
+        if (wt && wt.tot) lines.push('📅 Best week: ' + SAGE_NAMES[wt.u] + ', ' + wt.tot + ' points in 7 days.');
+        if (up && up.up > 0) lines.push('📈 Most improved: ' + SAGE_NAMES[up.u] + ', up ' + up.up + ' place' + (up.up === 1 ? '' : 's') + '.');
+        if (sk && sk.st) lines.push('👟 Step champ: ' + SAGE_NAMES[sk.u] + ', ' + sk.st.toLocaleString() + ' steps this week.');
+        if (rn && rn.run >= 3) lines.push('🔥 Iron streak: ' + SAGE_NAMES[rn.u] + ', ' + rn.run + ' days in a row scoring.');
+        if (bd && bd.best) lines.push('💥 Best single day: ' + SAGE_NAMES[bd.u] + ' with ' + bd.best + '.');
+        lines.push(hostPick_(['New week tomorrow. Clean slate for the awards, not for the points. Sorry.', 'Speeches are limited to 10 seconds. Thank your mums.', 'If you didn\'t win anything, there\'s always next Sunday. I believe in you. Mostly.']));
+        hostPost_(lines.join('\n'), 'Sunday Night Awards are in 🏆 ' + SAGE_NAMES[lead] + ' leads.');
+        S.wkRanks = {}; rank.forEach(function (u, k) { S.wkRanks[u] = k + 1; });
+      } else {
+        var dn = 'Day ' + (i + 1), byDow = { 1: ['🎙️ ' + dn + '. Monday, and the board doesn\'t care.', '🎙️ Monday done. ' + dn + ' in the books.'], 2: ['🎙️ ' + dn + '. Tuesday, the forgotten day. Not by me.'], 3: ['🎙️ Hump day wrap, ' + dn.toLowerCase() + '.', '🎙️ Midweek. ' + dn + ' is done.'], 4: ['🎙️ ' + dn + '. Thursday, nearly there.'], 5: ['🎙️ Friday night wrap. Steps to the bar count.', '🎙️ ' + dn + '. It\'s Friday and some of you are still out there.'], 6: ['🎙️ Saturday wrap. No work, no excuses.', '🎙️ ' + dn + '. Saturday scores are in.'] };
+        lines.push(hostPick_((byDow[dow] || []).concat(['🎙️ ' + dn + ' wrap', '🎙️ ' + dn + ', done and dusted.', '🎙️ That\'s ' + dn.toLowerCase() + '. Here\'s what I saw.', '🎙️ Gazza\'s ' + dn.toLowerCase() + ' report.', '🎙️ ' + dn + ' is in the books.', '🎙️ Evening all. ' + dn + '.', '🎙️ ' + dn + '. Pull up a chair.']), 'nighth' + dow));
+        lines.push(hostLead_(B, rank));
+        var segs = hostSegs_(B, rank, ds, false), cd = segs.count();
+        if (cd) lines.push(cd);
+        hostMix_(segs, ['best', 'steps', 'group', 'mover', 'slide', 'streak', 'podium', 'chase', 'battle', 'trained', 'zero', 'pace', 'spoon', 'types'], S, cd ? 2 : 3, prev).forEach(function (l) { lines.push(l); });
+        var jab = hostJab_(B, rank, i); if (jab) lines.push(jab);
+        lines.push(hostPick_(['Steps still count until midnight. Just saying.', 'Tomorrow is a new day. Same leaderboard though.', SAGE_NAMES[lead] + ', everyone is coming for you. Sleep with one eye open.', 'I don\'t have legs, so I\'m very impressed by all of this.', 'Goodnight. Charge your phones, it\'s where your steps live.', 'That\'s me. Go to bed, it\'s good for recovery.', 'Same time tomorrow. Bring more steps.', 'Gazza out. 😎', 'Sleep well. Unless you\'re behind, then go for a walk.', 'Lights out. The board resets for nobody.', 'See you at lunch. Do something before then.', 'Rest up. Tomorrow someone is getting overtaken.', 'If you\'re reading this in bed, the hallway is right there.', 'Good work today. Most of you.', 'Stretch. Hydrate. Plot.', 'One day closer to the 23rd.', 'Night all. I\'ll be here, watching. Always watching.', 'Whoever opens Sage first tomorrow gets my respect. That\'s the prize.'], 'signoff'));
+        hostPost_(lines.join('\n'), lines[1].replace(/^\S+ /, ''));
+      }
+      S.ranks = {}; rank.forEach(function (u, k) { S.ranks[u] = k + 1; });
+    }
+    hostSave_(S);
+  }
+}
